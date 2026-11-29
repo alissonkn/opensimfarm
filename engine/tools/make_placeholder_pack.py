@@ -550,6 +550,8 @@ EXTRA_BUTTONS = {
     # the MAP window's eight mode buttons (MapWindow::Button): property (the first one: click a plot, then BUY or SELL), weeds,
     # soil toxicity, groundwater, soil nutrients, field profit, disease, pests
     "mapwndo.bmp": [(11 + (m % 2) * 30, 4 + (m // 2) * 30, 26, 26, t) for m, t in enumerate(("LAND", "WEED", "TOX", "WATR", "SOIL", "PROF", "DIS", "PEST"))],  # drawn a pixel inside the 28 x 28 the engine clicks, so neighbours do not touch
+    # the BANK terminal's 12 keys (BankWindow::Key, in the engine's order 7 8 9 C / 4 5 6 ? / 1 2 3 0) and its LOAN button
+    "bankterm.bmp": [(49 + (k % 4) * 16, 153 + (k // 4) * 16, 14, 14, t) for k, t in enumerate("789C456?1230")] + [(146, 178, 34, 19, "LOAN")],
     "sellwndo.bmp": [(17, 3 + 30 * c, 27, 27, t) for c, t in enumerate(("CROP", "MACH", "LIVE"))] + [(16, 96, 16, 16, "^"), (16, 176, 16, 16, "v")],
 }
 
@@ -1377,11 +1379,16 @@ def overview_colours():
         (535, 538, [T["darkGrey"], T["grey"], T["grey"], T["darkGrey"]]),  # rocks
         (688, 815, [T["green"], T["darkGreen"], T["green"], T["darkGreen"]]),  # crops
     ]
-    for k in range(32):                   # the ramp of tiles 0x1D0.. the map modes use: tan to green
-        step = k // 8
-        pat = [[T["tan"]] * 4, [T["tan"], T["green"], T["green"], T["tan"]],
-               [T["green"], T["green"], T["green"], T["tan"]], [T["green"], T["darkGreen"], T["darkGreen"], T["green"]]][step]
-        ranges.append((0x1D0 + k, 0x1D0 + k, pat))
+    # the ramp of tiles 0x1D0 .. 0x1EF the MAP window's modes colour fields by (weeds, toxicity, groundwater, nutrients, profit,
+    # disease, pests: a field's value / 8, 32 steps; the property mode uses its two ends): dark through purple and orange to
+    # yellow, so a field with a lot of something stands out from the dark ground; 0x1CF is the town's land in property mode
+    stops = [(0x58, 0x60, 0x80), (0x78, 0x30, 0x84), (0xB8, 0x30, 0x60), (0xF2, 0x84, 0x28), (0xFC, 0xEC, 0x6C)]
+    for k in range(32):
+        f = k / 31.0 * (len(stops) - 1)
+        i = min(len(stops) - 2, int(f))
+        c = "#%02x%02x%02x" % tuple(int(round(stops[i][j] + (stops[i + 1][j] - stops[i][j]) * (f - i))) for j in range(3))
+        ranges.append((0x1D0 + k, 0x1D0 + k, c))
+    ranges.append((0x1CF, 0x1CF, T["sky"]))
     return {"default": T["green"], "ranges": [{"from": a, "to": b, "colours": c} for a, b, c in ranges]}
 
 
