@@ -474,7 +474,7 @@ for the other headings, so a replacement pack needs every heading too.
 **The town.** The engine opens a window when a town building is clicked: Market, Sell, Bank, BUY and the Farm Expert, which
 it finds by their tiles (`TownBuildingAt` in `game/Shop.cpp`: 3 x 3 blocks of tiles starting at 320, 323, 326, 329 and 332;
 335, 338, 352 and 355 are four more that do nothing). A new world has only the home plot (8 x 8 cells), so those five go into
-the pack's plot layout `0`; the Expert's is 2 x 2 (a part of its block). Houses come in seven styles from tile 252 (2 x 2: tiles
+the pack's plot layout `0` (four of them: five 3 x 3 do not fit 8 x 8 cells, so the Expert's is in a later plot, and in the Windows menu). A fuller town (a saved game's) also uses six more 3 x 3 buildings from 332 to 349, rows of 3 x 2 shops at 240, 243, 246 and 249 (the second row at +40), and houses up to tile 277 (styles 0 to 9 at 252 + 2 * style for the town's levels, 276 the richest). Houses come in seven styles from tile 252 (2 x 2: tiles
 252 + 2 * style, + 1, + 40, + 41) which the engine swaps in at the house spots (`252` in a layout) as the town's level grows.
 
 **Inside a building.** Right-clicking a barn, shed or silo (not the pump or windmill) flips it to its inside: every cell

@@ -1089,23 +1089,24 @@ def region_grids():
 
 
 # The town's buildings: (picture, first tile, size). The engine opens a window when one is clicked (Shop.cpp TownBuildingAt,
-# GameUi.cpp): the first five are Market, Sell, Bank, Buy and the Farm Expert; the Expert's is 2 x 2 (a part of its 3 x 3 block).
-CIVIC = [("market", 320, 3), ("depot", 323, 3), ("bank", 326, 3), ("dealer", 329, 3), ("school", 332, 2),
-         ("hall", 335, 3), ("church", 338, 3), ("diner", 352, 3), ("clinic", 355, 3)]
+# GameUi.cpp): the first five are Market, Sell, Bank, Buy and the Farm Expert; all are 3 x 3.
+CIVIC = [("market", 320, 3), ("depot", 323, 3), ("bank", 326, 3), ("dealer", 329, 3), ("school", 332, 3),
+         ("hall", 335, 3), ("church", 338, 3), ("post", 341, 3), ("hotel", 344, 3), ("mill", 347, 3), ("diner", 352, 3), ("clinic", 355, 3)]
 CIVIC_BASE = {name: base for name, base, n in CIVIC}
 
 
 def town_blocks():
     """15 town plot templates, 8 x 8 each (rows of tile ids; the engine joins the dirt pieces and, as the town grows, swaps
-    the house spots (252) for houses of the town's level). The home plot (type 0, the whole town of a new world) holds the five
-    buildings the engine opens windows from; the event ground (type 4) is a plaza of the 7 x 5 event tiles, the airport (type 5)
+    the house spots (252) for houses of the town's level). The home plot (type 0, the whole town of a new world) holds four of
+    the five buildings the engine opens windows from (five 3 x 3 do not fit 8 x 8 cells; the Farm Expert's is in a later plot, and
+    in the Windows menu); the event ground (type 4) is a plaza of the 7 x 5 event tiles, the airport (type 5)
     a paved runway; every other plot has a dirt-road cross and four spots, houses or two of the other buildings."""
     def put(b, row, col, first, n, w=None):
         for dy in range(n):
             for dx in range(w or n):
                 b[row + dy][col + dx] = first + 40 * dy + dx
 
-    extra = {8: ("hall", "church"), 12: ("diner", "clinic"), 13: ("hall", "diner"), 14: ("clinic", "church")}
+    extra = {8: ("school", "church"), 12: ("diner", "clinic"), 13: ("hall", "post"), 14: ("hotel", "mill")}
     blocks = []
     for t in range(15):
         b = [[15] * 8 for _ in range(8)]
@@ -1125,7 +1126,8 @@ def town_blocks():
             put(b, 0, 3, CIVIC_BASE["depot"], 3)
             put(b, 3, 0, CIVIC_BASE["bank"], 3)
             put(b, 3, 3, CIVIC_BASE["dealer"], 3)
-            put(b, 0, 6, CIVIC_BASE["school"], 2)
+            for dy, dx, tile in ((0, 6, 131), (1, 7, 133), (3, 7, 132), (4, 6, 131), (5, 7, 134)):  # trees along the east side
+                b[dy][dx] = tile
             for i in range(8):
                 b[6][i] = 161       # a road along the buildings' feet ...
             for j in range(2, 8):
@@ -1486,14 +1488,19 @@ def build(size, labels):
     # the weather: the four seasons (200..203) and the day's sky (204..208)
     for i, kind in enumerate(("winter", "spring", "summer", "autumn", "clear", "fair", "cloudy", "rain", "snow")):
         plain[200 + i] = art.weather_icon(kind, size)
+    for v in range(4):
+        pic = art.shop_row(v, size)
+        for dy in range(2):
+            for dx in range(3):
+                plain[240 + 3 * v + 40 * dy + dx] = pic.crop((dx * size, dy * size, (dx + 1) * size, (dy + 1) * size))
     plain[175], plain[176] = art.trough(size, False), art.trough(size, True)  # 176 holds water (Shop.cpp, Editing.cpp)
     plain[9], plain[194], plain[198], plain[209] = art.slider_track(size), art.slider_thumb(size), art.chart_today(size), art.chart_fallow(size)
     for pic, tiles in ((art.plane_parked(size), (71, 72, 111, 112)), (art.plane_wreck(size), (73, 74, 113, 114))):
         for k, t in enumerate(tiles):
             plain[t] = pic.crop(((k % 2) * size, (k // 2) * size, (k % 2 + 1) * size, (k // 2 + 1) * size))
     # the town: seven houses (the engine picks a style by the town's level: tiles 252 + 2 * style, + 1, + 40, + 41) and
-    # nine buildings of its centre (CIVIC)
-    for style in range(7):
+    # the buildings of its centre (CIVIC) and the rows of shops of 3 x 2 (240 + 3 * variant, and the row 40 on)
+    for style in list(range(10)) + [12]:  # 252 .. 270 are the town's, 272 and 274 the farmhouse's richer tiers, 276 the richest
         pic = art.town_house(style, size)
         for k, off in enumerate((0, 1, 40, 41)):
             plain[252 + 2 * style + off] = pic.crop(((k % 2) * size, (k // 2) * size, (k % 2 + 1) * size, (k // 2 + 1) * size))

@@ -984,12 +984,15 @@ TOWN_HOUSES = [  # (wall, roof, storeys, extras): from a hut up to a mansion, se
     ((0xC8, 0xDC, 0xE8), (0x58, 0x5E, 0x6C), 1, "chimney"), ((0xE8, 0xC8, 0x90), (0xB0, 0x38, 0x2C), 2, "chimney"),
     ((0xB8, 0x58, 0x3C), (0x44, 0x48, 0x54), 2, "chimney"), ((0xF0, 0xEC, 0xE0), (0x38, 0x68, 0x58), 2, "porch"),
     ((0xE8, 0xE0, 0xC8), (0x58, 0x38, 0x68), 2, "porch"),
+    ((0xD0, 0xC0, 0xA0), (0x40, 0x50, 0x60), 2, "porch chimney"), ((0xA8, 0x48, 0x38), (0x30, 0x34, 0x40), 2, "porch chimney"),
+    ((0xF4, 0xF0, 0xE8), (0x70, 0x30, 0x30), 2, "porch chimney"),
 ]
+TOWN_HOUSE_EXTRA = ((0xE0, 0xD8, 0xC0), (0x30, 0x58, 0x78), 2, "porch chimney")  # tile 276: the richest
 
 
 def town_house(style, s):
     """A house of the town, two tiles square, on lawn: `style` 0 (a hut) .. 6 (a mansion)."""
-    wall, roof, storeys, extra = TOWN_HOUSES[style]
+    wall, roof, storeys, extra = TOWN_HOUSES[style] if style < len(TOWN_HOUSES) else TOWN_HOUSE_EXTRA
     c = Cv(2, 2, s)
     lawn(c, 2, 2, 20 + style)
     c.shadow(0.1, 1.35, 1.95, 1.98, 70)
@@ -1032,7 +1035,8 @@ def civic(kind, s, n=3):
            "market": ((0xD8, 0x9C, 0x58), (0xA8, 0x40, 0x30)), "bank": ((0xC8, 0xCC, 0xD4), (0x48, 0x58, 0x70)),
            "school": ((0xC8, 0x58, 0x40), (0x58, 0x5E, 0x6C)), "diner": ((0x68, 0xB8, 0xC0), (0xD0, 0x40, 0x48)),
            "clinic": ((0xF4, 0xF4, 0xF8), (0x40, 0x88, 0xC8)), "mill": ((0xB8, 0x98, 0x68), (0x70, 0x50, 0x30)),
-           "depot": ((0xC8, 0xB4, 0x80), (0x3C, 0x7C, 0x48)), "dealer": ((0xF0, 0xF0, 0xEC), (0xC8, 0x32, 0x28))}[kind]
+           "depot": ((0xC8, 0xB4, 0x80), (0x3C, 0x7C, 0x48)), "dealer": ((0xF0, 0xF0, 0xEC), (0xC8, 0x32, 0x28)),
+           "post": ((0xE0, 0xC8, 0xA0), (0x34, 0x50, 0xA0)), "hotel": ((0xE8, 0xC0, 0x90), (0x80, 0x28, 0x28))}[kind]
     wall, roof = col
     trim = (0xFF, 0xFF, 0xFF)
     c.rect(0.12, 0.85, 1.88, 1.86, wall)
@@ -1074,16 +1078,27 @@ def civic(kind, s, n=3):
         c.rect(0.25, 1.05, 1.75, 1.8, GLASS)
         c.rect(0.7, 1.3, 1.1, 1.75, (0xC8, 0x32, 0x28)); c.rect(0.62, 1.5, 0.72, 1.75, DARK); c.rect(1.08, 1.5, 1.18, 1.75, DARK)
         c.rect(0.6, 0.62, 1.4, 0.8, (0xC8, 0x32, 0x28))
+    elif kind == "post":  # a post office: a flag on the roof and a mailbox
+        c.line([(1.0, 0.5), (1.0, 0.15)], (0x60, 0x60, 0x60), 0.03)
+        c.poly([(1.0, 0.15), (1.3, 0.25), (1.0, 0.35)], (0xD0, 0x30, 0x30))
+        c.rect(1.45, 1.45, 1.7, 1.75, (0x30, 0x58, 0xB0)); c.rect(1.5, 1.75, 1.6, 1.88, (0x50, 0x50, 0x50))
+    elif kind == "hotel":  # a taller building with a sign and two rows of windows
+        c.rect(0.12, 0.62, 1.88, 0.86, wall)
+        for k in range(5):
+            c.rect(0.25 + 0.33 * k, 0.68, 0.45 + 0.33 * k, 0.8, GLASS)
+        c.rect(0.7, 0.3, 1.3, 0.5, trim); c.rect(0.74, 0.34, 1.26, 0.46, (0xC8, 0x32, 0x28))
+        for k in range(5):
+            c.rect(0.25 + 0.33 * k, 1.0, 0.45 + 0.33 * k, 1.18, GLASS)
     else:  # mill
         c.rect(0.9, 0.2, 1.1, 0.5, (0x5A, 0x38, 0x1C))
         for a in range(0, 360, 90):
             t = math.radians(a + 20)
             c.line([(1.0, 0.35), (1.0 + 0.4 * math.sin(t), 0.35 - 0.4 * math.cos(t))], (0xF0, 0xEC, 0xE0), 0.07)
-    if kind not in ("market", "diner", "dealer", "depot"):
+    if kind not in ("market", "diner", "dealer", "depot", "hotel"):
         door = (0.88, 1.35, 1.12, 1.86)
         c.rect(*door, (0x5A, 0x34, 0x1C))
-    elif kind in ("market", "diner"):
-        c.rect(1.2, 1.3, 1.5, 1.86, (0x5A, 0x34, 0x1C))
+    elif kind in ("market", "diner", "hotel"):
+        c.rect(0.88 if kind == "hotel" else 1.2, 1.3, 1.12 if kind == "hotel" else 1.5, 1.86, (0x5A, 0x34, 0x1C))
     if kind not in ("hall", "bank", "market", "diner", "dealer", "depot"):
         for wx in (0.3, 1.5):
             c.rect(wx, 1.2, wx + 0.28, 1.5, trim); c.rect(wx + 0.03, 1.23, wx + 0.25, 1.47, GLASS)
@@ -1137,4 +1152,24 @@ def crop_sign(s, name):
     # the board's frame goes over the plant's edges
     for box in ((0.12, 0.1, 1.88, 0.18), (0.12, 1.22, 1.88, 1.3), (0.12, 0.1, 0.2, 1.3), (1.8, 0.1, 1.88, 1.3)):
         c.rect(*box, (0x22, 0x22, 0x22))
+    return c.done()
+
+
+def shop_row(variant, s):
+    """Three shop fronts side by side, 3 tiles wide and 2 high, on paving (tiles 240 + 3 * variant and the row below)."""
+    c = Cv(3, 2, s)
+    c.rect(0, 0, 3, 2, (0xC4, 0xC0, 0xB4))
+    c.shadow(0.05, 1.5, 2.98, 1.98, 60)
+    walls = [((0xE8, 0xD0, 0xA0), (0xD0, 0x40, 0x40)), ((0xC8, 0xDC, 0xE8), (0x30, 0x80, 0x50)), ((0xE8, 0xC8, 0xD0), (0x40, 0x60, 0xC0)),
+             ((0xE0, 0xE0, 0xB0), (0xC0, 0x80, 0x20))]
+    for k in range(3):
+        wall, awn = walls[(variant + k) % 4]
+        x0 = 0.04 + k
+        c.rect(x0, 0.55, x0 + 0.92, 1.88, wall)
+        c.rect(x0, 1.84, x0 + 0.92, 1.9, shade(wall, 0.7))
+        c.rect(x0 - 0.02, 0.3, x0 + 0.94, 0.58, shade(wall, 0.8))
+        for i in range(4):
+            c.rect(x0 + 0.23 * i, 0.62, x0 + 0.23 * (i + 1), 0.9, awn if i % 2 == 0 else (0xFF, 0xFF, 0xFF))
+        c.rect(x0 + 0.1, 1.05, x0 + 0.5, 1.55, GLASS)
+        c.rect(x0 + 0.6, 1.05, x0 + 0.82, 1.88, (0x5A, 0x34, 0x1C))
     return c.done()
