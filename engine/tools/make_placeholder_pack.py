@@ -547,6 +547,9 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 # Windows.cpp: BuyWindow, SellWindow): (x, y, w, h, label).
 EXTRA_BUTTONS = {
     "buywndo.bmp": [(11, 7 + 30 * c, 27, 27, t) for c, t in enumerate(("MACH", "SEED", "LIVE", "BLDG", "SPLY"))] + [(177, 73, 26, 26, "^"), (208, 73, 26, 26, "v")],
+    # the MAP window's eight mode buttons (MapWindow::Button): property (the first one: click a plot, then BUY or SELL), weeds,
+    # soil toxicity, groundwater, soil nutrients, field profit, disease, pests
+    "mapwndo.bmp": [(11 + (m % 2) * 30, 4 + (m // 2) * 30, 26, 26, t) for m, t in enumerate(("LAND", "WEED", "TOX", "WATR", "SOIL", "PROF", "DIS", "PEST"))],  # drawn a pixel inside the 28 x 28 the engine clicks, so neighbours do not touch
     "sellwndo.bmp": [(17, 3 + 30 * c, 27, 27, t) for c, t in enumerate(("CROP", "MACH", "LIVE"))] + [(16, 96, 16, 16, "^"), (16, 176, 16, 16, "v")],
 }
 
