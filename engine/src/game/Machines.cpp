@@ -104,10 +104,62 @@ void Machines::Lift(Machine& m)
     m.SetFlags(m.Flags() & ~0x80);
 }
 
+// Another machine's picture on a cell, which makes a machine that has come to rest there undrawn (it would sit invisible on
+// top of the other one, unable to be clicked until the other moves).
+static bool MachineOn(const World& w, int x, int y)
+{
+    const MapCell& c = w.At(x, y);
+    const int o = c.overlay & 0x7FF;
+    return c.HasObject() && o >= 848 && o <= 911;
+}
+
 void Machines::Stamp(Machine& m)
 {
     const bool vertical = (m.Heading() & 7) == 0 || (m.Heading() & 7) == 4;
     const int n = Cells(m.Type());
+    if (Arrived(m))
+    {
+        // A machine that has come to rest where another machine already stands (two sent to the same place: a harvester and
+        // the one beside it, sent home) is moved to the nearest free ground and rests there, rather than being left undrawn.
+        auto footprintFree = [&](int px, int py, bool& anyMachine) {
+            anyMachine = false;
+            for (int k = 0; k < n; ++k)
+            {
+                const int x = px + (vertical ? 0 : k), y = py + (vertical ? k : 0);
+                if (!_s.world.In(x, y))
+                    return false;
+                const int id = _s.world.At(x, y).BaseTile();
+                if (_s.world.At(x, y).HasObject())
+                {
+                    if (!MachineOn(_s.world, x, y))
+                        return false;
+                    anyMachine = true;
+                }
+                else if (!IsRoad(id) && !IsGround(id))
+                    return false;
+            }
+            return true;
+        };
+        bool blocked;
+        if (footprintFree(m.X(), m.Y(), blocked) && blocked)
+            for (int r = 1; r <= 4; ++r)
+            {
+                bool found = false;
+                for (int dy = -r; dy <= r && !found; ++dy)
+                    for (int dx = -r; dx <= r && !found; ++dx)
+                    {
+                        bool other;
+                        if (std::max(std::abs(dx), std::abs(dy)) == r && footprintFree(m.X() + dx, m.Y() + dy, other) && !other)
+                        {
+                            m.SetPos(m.X() + dx, m.Y() + dy);
+                            m.SetTarget(m.X(), m.Y());
+                            found = true;
+                        }
+                    }
+                if (found)
+                    break;
+            }
+    }
     for (int k = 0; k < n; ++k)
     {
         const int x = m.X() + (vertical ? 0 : k), y = m.Y() + (vertical ? k : 0);
