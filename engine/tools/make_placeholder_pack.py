@@ -1413,7 +1413,16 @@ THING_ROWS = (  # name, picture of alltiles.btl, price, size, a few more words
         ("Water Pump", 51, 1000, (1, 1), "Water flows along ditches to the fields."),
         ("Windmill", 45, 1300, (1, 1), "The wind drives it."),
         ("Water Tower", 50, 1700, (1, 1), "Holds water for the ditches.")
-    )])
+    )] +
+    [(n, p, price, None, x) for n, p, price, x in (
+        ("Horse", 30, 800, "Keep it in a fenced pen with water and feed."),
+        ("Cow", 32, 600, "Keep it in a fenced pen with water and feed."),
+        ("Pig", 28, 300, "Keep it in a fenced pen with water and feed."),
+        ("Sheep", 26, 200, "Keep it in a fenced pen with water and feed."),
+        ("Fertilizer", 52, 40, "Spread it on a field with poor soil."),
+        ("Pesticide", 53, 50, "Use it when a field shows pests."),
+        ("Herbicide", 54, 45, "Use it when a field shows weeds."),
+        ("Fungicide", 55, 55, "Use it when a field shows disease."))])
 
 
 def cards_block():
@@ -1444,7 +1453,7 @@ def cards_block():
     ] + [item for row, (cid, title, pic, body) in enumerate(topics) for item in (
         {"text": title, "x": 40, "y": 92 + 24 * row + 8, "width": 200},
         {"button": 4, "x": 280, "y": 88 + 24 * row, "goto": cid})]}]
-    tours = {3: (CROP_CARD, "Press GOTO to look at each crop in turn."), 4: (THING_CARD, "Press GOTO to look at each machine and building.")}
+    tours = {3: (CROP_CARD, "Press GOTO to look at each crop in turn."), 4: (THING_CARD, "Press GOTO to look at each machine, building, animal and supply.")}
     for cid, title, pic, body in topics:
         items = [
             {"picture": pic, "x": 24, "y": 36},
@@ -1471,7 +1480,7 @@ def cards_block():
         cards.append({"id": THING_CARD + k, "items": [
             {"picture": pic, "x": 24, "y": 36},
             {"text": name.upper(), "x": 150, "y": 40, "width": 230},
-            {"text": "%s Costs $%d. It covers %d by %d tiles. %s" % (DESCRIPTIONS[name], price, size[0], size[1], extra),
+            {"text": "%s Costs $%d.%s %s" % (DESCRIPTIONS[name], price, " It covers %d by %d tiles." % size if size else "", extra),
              "x": 24, "y": 112, "width": 352},
             prev, nxt, {"button": 3, "x": 336, "y": 200, "goto": 4}]})
     return cards

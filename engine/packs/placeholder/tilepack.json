@@ -1581,7 +1581,7 @@
           "goto": 1
         },
         {
-          "text": "Press GOTO to look at each machine and building.",
+          "text": "Press GOTO to look at each machine, building, animal and supply.",
           "x": 24,
           "y": 206,
           "width": 240
@@ -2378,7 +2378,7 @@
           "button": 14,
           "x": 224,
           "y": 200,
-          "goto": 46
+          "goto": 54
         },
         {
           "button": 13,
@@ -3019,6 +3019,326 @@
           "x": 224,
           "y": 200,
           "goto": 45
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 47
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "items": [
+        {
+          "picture": 30,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "HORSE",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Eats hay and grazes. Costs $800. Keep it in a fenced pen with water and feed.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 46
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 48
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "items": [
+        {
+          "picture": 32,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "COW",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Gives milk. Costs $600. Keep it in a fenced pen with water and feed.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 47
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 49
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "items": [
+        {
+          "picture": 28,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "PIG",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Eats almost anything. Costs $300. Keep it in a fenced pen with water and feed.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 48
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 50
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "items": [
+        {
+          "picture": 26,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "SHEEP",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Grazes and gives wool. Costs $200. Keep it in a fenced pen with water and feed.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 49
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 51
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "items": [
+        {
+          "picture": 52,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "FERTILIZER",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Feeds the soil. Costs $40. Spread it on a field with poor soil.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 50
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 52
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "items": [
+        {
+          "picture": 53,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "PESTICIDE",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Kills crop pests. Costs $50. Use it when a field shows pests.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 51
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 53
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "items": [
+        {
+          "picture": 54,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "HERBICIDE",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Kills weeds. Costs $45. Use it when a field shows weeds.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 52
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 54
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "items": [
+        {
+          "picture": 55,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "FUNGICIDE",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Stops crop disease. Costs $55. Use it when a field shows disease.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 53
         },
         {
           "button": 13,
