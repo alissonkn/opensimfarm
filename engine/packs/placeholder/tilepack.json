@@ -1539,6 +1539,18 @@
           "x": 336,
           "y": 200,
           "goto": 1
+        },
+        {
+          "text": "Press GOTO to look at each crop in turn.",
+          "x": 24,
+          "y": 206,
+          "width": 240
+        },
+        {
+          "button": 4,
+          "x": 280,
+          "y": 200,
+          "goto": 10
         }
       ]
     },
@@ -1567,6 +1579,18 @@
           "x": 336,
           "y": 200,
           "goto": 1
+        },
+        {
+          "text": "Press GOTO to look at each machine and building.",
+          "x": 24,
+          "y": 206,
+          "width": 240
+        },
+        {
+          "button": 4,
+          "x": 280,
+          "y": 200,
+          "goto": 30
         }
       ]
     },
@@ -1623,6 +1647,1390 @@
           "x": 336,
           "y": 200,
           "goto": 1
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "items": [
+        {
+          "tiles": {
+            "first": 816,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 688,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 0,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 25
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 11
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "items": [
+        {
+          "tiles": {
+            "first": 817,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 696,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 1,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 10
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 12
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "items": [
+        {
+          "tiles": {
+            "first": 818,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 704,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 2,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 11
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 13
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "items": [
+        {
+          "tiles": {
+            "first": 819,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 712,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 3,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 12
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 14
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "items": [
+        {
+          "tiles": {
+            "first": 820,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 720,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 4,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 13
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 15
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "items": [
+        {
+          "tiles": {
+            "first": 821,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 728,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 5,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 14
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 16
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "items": [
+        {
+          "tiles": {
+            "first": 822,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 736,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 6,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 15
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 17
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "items": [
+        {
+          "tiles": {
+            "first": 823,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 744,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 7,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 16
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 18
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "items": [
+        {
+          "tiles": {
+            "first": 824,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 752,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 8,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 17
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 19
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "items": [
+        {
+          "tiles": {
+            "first": 825,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 760,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 9,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 18
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 20
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "items": [
+        {
+          "tiles": {
+            "first": 826,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 768,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 10,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 19
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 21
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "items": [
+        {
+          "tiles": {
+            "first": 827,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 776,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 11,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 20
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 22
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "items": [
+        {
+          "tiles": {
+            "first": 828,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 784,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 12,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 21
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 23
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "items": [
+        {
+          "tiles": {
+            "first": 829,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 792,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 13,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 22
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 24
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "items": [
+        {
+          "tiles": {
+            "first": 830,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 800,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 14,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 23
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 25
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "items": [
+        {
+          "tiles": {
+            "first": 831,
+            "count": 1
+          },
+          "x": 24,
+          "y": 40
+        },
+        {
+          "tiles": {
+            "first": 808,
+            "count": 8
+          },
+          "x": 56,
+          "y": 40
+        },
+        {
+          "crop": 15,
+          "x": 24,
+          "y": 76
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 24
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 10
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 3
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "items": [
+        {
+          "picture": 34,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "TRACTOR",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Pulls the plow and other tools. Costs $6000. It covers 1 by 1 tiles. It pulls the other machines.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 46
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 31
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "items": [
+        {
+          "picture": 35,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "PLOW",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Turns the soil before planting. Costs $1800. It covers 1 by 1 tiles. Use it on a field before planting.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 30
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 32
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "items": [
+        {
+          "picture": 36,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "PLANTER",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Sows seed in rows. Costs $2800. It covers 1 by 1 tiles. It plants the crop you chose.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 31
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 33
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "items": [
+        {
+          "picture": 37,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "SPRAYER",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Sprays chemicals on a field. Costs $2200. It covers 1 by 1 tiles. Use it when a field shows a problem.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 32
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 34
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "items": [
+        {
+          "picture": 38,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "HARVESTER",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Cuts and gathers the crop. Costs $7500. It covers 1 by 2 tiles. It gathers a ripe crop.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 33
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 35
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "items": [
+        {
+          "picture": 39,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "TRAILER",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Hauls the harvest. Costs $1400. It covers 1 by 2 tiles. It carries the harvest.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 34
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 36
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "items": [
+        {
+          "picture": 40,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "TRUCK",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Carries goods to town. Costs $4500. It covers 1 by 2 tiles. It takes goods to town.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 35
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 37
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "items": [
+        {
+          "picture": 41,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "CROP DUSTER",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "A plane that sprays fields. Costs $12000. It covers 1 by 1 tiles. It flies from the airstrip.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 36
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 38
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "items": [
+        {
+          "picture": 42,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "SMALL SILO",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Holds a little grain. Costs $500. It covers 1 by 1 tiles. Grain waits here until you sell it.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 37
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 39
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "items": [
+        {
+          "picture": 42,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "LARGE SILO",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Holds a lot of grain. Costs $1400. It covers 2 by 2 tiles. Grain waits here until you sell it.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 38
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 40
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "items": [
+        {
+          "picture": 43,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "SMALL SHED",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Shelters machines. Costs $900. It covers 3 by 2 tiles. Park machines inside; they wear out more slowly.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 39
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 41
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "items": [
+        {
+          "picture": 43,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "LARGE SHED",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Shelters more machines. Costs $1900. It covers 3 by 3 tiles. Park machines inside; they wear out more slowly.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 40
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 42
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "items": [
+        {
+          "picture": 44,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "SMALL BARN",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Stores seed and spray. Costs $1600. It covers 3 by 3 tiles. Seed, spray and feed are kept inside.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 41
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 43
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "items": [
+        {
+          "picture": 44,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "LARGE BARN",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Stores much seed and spray. Costs $3000. It covers 4 by 3 tiles. Seed, spray and feed are kept inside.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 42
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 44
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "items": [
+        {
+          "picture": 51,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "WATER PUMP",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Draws water for ditches. Costs $1000. It covers 1 by 1 tiles. Water flows along ditches to the fields.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 43
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 45
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "items": [
+        {
+          "picture": 45,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "WINDMILL",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Pumps water free. Costs $1300. It covers 1 by 1 tiles. The wind drives it.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 44
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 46
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "items": [
+        {
+          "picture": 50,
+          "x": 24,
+          "y": 36
+        },
+        {
+          "text": "WATER TOWER",
+          "x": 150,
+          "y": 40,
+          "width": 230
+        },
+        {
+          "text": "Stores water for ditches. Costs $1700. It covers 1 by 1 tiles. Holds water for the ditches.",
+          "x": 24,
+          "y": 112,
+          "width": 352
+        },
+        {
+          "button": 14,
+          "x": 224,
+          "y": 200,
+          "goto": 45
+        },
+        {
+          "button": 13,
+          "x": 280,
+          "y": 200,
+          "goto": 30
+        },
+        {
+          "button": 3,
+          "x": 336,
+          "y": 200,
+          "goto": 4
         }
       ]
     }

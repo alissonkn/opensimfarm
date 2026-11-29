@@ -1392,6 +1392,30 @@ def overview_colours():
     return {"default": T["green"], "ranges": [{"from": a, "to": b, "colours": c} for a, b, c in ranges]}
 
 
+CROP_CARD, THING_CARD = 10, 30   # the first card of the crop tour (16 cards) and of the machine and storage tour
+THING_ROWS = (  # name, picture of alltiles.btl, price, size, a few more words
+    [(n, 34 + i, price, size, x) for i, (n, price, size, x) in enumerate((
+        ("Tractor", 6000, (1, 1), "It pulls the other machines."),
+        ("Plow", 1800, (1, 1), "Use it on a field before planting."),
+        ("Planter", 2800, (1, 1), "It plants the crop you chose."),
+        ("Sprayer", 2200, (1, 1), "Use it when a field shows a problem."),
+        ("Harvester", 7500, (1, 2), "It gathers a ripe crop."),
+        ("Trailer", 1400, (1, 2), "It carries the harvest."),
+        ("Truck", 4500, (1, 2), "It takes goods to town."),
+        ("Crop Duster", 12000, (1, 1), "It flies from the airstrip.")))] +
+    [(n, p, price, size, x) for n, p, price, size, x in (
+        ("Small Silo", 42, 500, (1, 1), "Grain waits here until you sell it."),
+        ("Large Silo", 42, 1400, (2, 2), "Grain waits here until you sell it."),
+        ("Small Shed", 43, 900, (3, 2), "Park machines inside; they wear out more slowly."),
+        ("Large Shed", 43, 1900, (3, 3), "Park machines inside; they wear out more slowly."),
+        ("Small Barn", 44, 1600, (3, 3), "Seed, spray and feed are kept inside."),
+        ("Large Barn", 44, 3000, (4, 3), "Seed, spray and feed are kept inside."),
+        ("Water Pump", 51, 1000, (1, 1), "Water flows along ditches to the fields."),
+        ("Windmill", 45, 1300, (1, 1), "The wind drives it."),
+        ("Water Tower", 50, 1700, (1, 1), "Holds water for the ditches.")
+    )])
+
+
 def cards_block():
     """The Farm Expert: a welcome card with five topics, each a card of plain advice with a way back. Positions count from the
     window's top-left corner (the title bar is the first 16); text is wrapped by the engine."""
@@ -1420,12 +1444,36 @@ def cards_block():
     ] + [item for row, (cid, title, pic, body) in enumerate(topics) for item in (
         {"text": title, "x": 40, "y": 92 + 24 * row + 8, "width": 200},
         {"button": 4, "x": 280, "y": 88 + 24 * row, "goto": cid})]}]
+    tours = {3: (CROP_CARD, "Press GOTO to look at each crop in turn."), 4: (THING_CARD, "Press GOTO to look at each machine and building.")}
     for cid, title, pic, body in topics:
-        cards.append({"id": cid, "items": [
+        items = [
             {"picture": pic, "x": 24, "y": 36},
             {"text": title.upper(), "x": 150, "y": 40, "width": 230},
             {"text": body, "x": 24, "y": 112, "width": 352},
-            {"button": 3, "x": 336, "y": 200, "goto": 1}]})
+            {"button": 3, "x": 336, "y": 200, "goto": 1}]
+        if cid in tours:
+            items += [{"text": tours[cid][1], "x": 24, "y": 206, "width": 240}, {"button": 4, "x": 280, "y": 200, "goto": tours[cid][0]}]
+        cards.append({"id": cid, "items": items})
+    # one card for each crop slot (it shows the crop in that slot, as the crop window may have changed it): its icon, the
+    # pictures of its growth, and its information; PREV and NEXT go round the slots, CANCEL goes back
+    def ring(first, n, k):
+        return {"button": 14, "x": 224, "y": 200, "goto": first + (k - 1) % n}, {"button": 13, "x": 280, "y": 200, "goto": first + (k + 1) % n}
+    for slot in range(16):
+        prev, nxt = ring(CROP_CARD, 16, slot)
+        cards.append({"id": CROP_CARD + slot, "items": [
+            {"tiles": {"first": 816 + slot, "count": 1}, "x": 24, "y": 40},
+            {"tiles": {"first": 688 + 8 * slot, "count": 8}, "x": 56, "y": 40},
+            {"crop": slot, "x": 24, "y": 76},
+            prev, nxt, {"button": 3, "x": 336, "y": 200, "goto": 3}]})
+    # one card for each machine and each building that stores or moves things
+    for k, (name, pic, price, size, extra) in enumerate(THING_ROWS):
+        prev, nxt = ring(THING_CARD, len(THING_ROWS), k)
+        cards.append({"id": THING_CARD + k, "items": [
+            {"picture": pic, "x": 24, "y": 36},
+            {"text": name.upper(), "x": 150, "y": 40, "width": 230},
+            {"text": "%s Costs $%d. It covers %d by %d tiles. %s" % (DESCRIPTIONS[name], price, size[0], size[1], extra),
+             "x": 24, "y": 112, "width": 352},
+            prev, nxt, {"button": 3, "x": 336, "y": 200, "goto": 4}]})
     return cards
 
 
