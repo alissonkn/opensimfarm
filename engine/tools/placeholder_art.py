@@ -499,98 +499,424 @@ RIPE = {  # the colour of each crop's harvest, in CROP_ROWS order
     "Gladiolus": (0xE0, 0x40, 0xA8), "Sweet Corn": (0xF8, 0xE8, 0x70), "Tobacco": (0x78, 0x9C, 0x38), "Sunflowers": (0xF8, 0xCC, 0x20),
     "Grapes": (0x7A, 0x34, 0x9C), "Oranges": (0xF4, 0x90, 0x18), "Almonds": (0xC8, 0xA0, 0x78), "Apples": (0xD8, 0x28, 0x30),
 }
-SHAPE = {"Corn": "corn", "Sweet Corn": "corn", "Wheat": "grain", "Barley": "grain", "Oats": "grain", "Rice": "grain",
-         "Sorghum": "grain", "Soybeans": "bush", "Peanuts": "bush", "Cotton": "bush", "Tomatoes": "bush", "Strawberries": "low",
-         "Potatoes": "root", "Onions": "root", "Carrots": "root", "Lettuce": "leaf", "Tobacco": "leaf", "Sunflowers": "flower",
-         "Gladiolus": "spike", "Sugar Cane": "cane", "Grapes": "vine", "Oranges": "tree", "Almonds": "tree", "Apples": "tree"}
+SHAPE = {"Corn": "corn", "Sweet Corn": "corn", "Wheat": "wheat", "Barley": "barley", "Oats": "oats", "Rice": "rice",
+         "Sorghum": "sorghum", "Soybeans": "soy", "Peanuts": "peanut", "Cotton": "cotton", "Tomatoes": "tomato",
+         "Strawberries": "berry", "Potatoes": "potato", "Onions": "onion", "Carrots": "carrot", "Lettuce": "lettuce",
+         "Tobacco": "tobacco", "Sunflowers": "sunflower", "Gladiolus": "glad", "Sugar Cane": "cane", "Grapes": "vine",
+         "Oranges": "orange", "Almonds": "almond", "Apples": "apple"}
 GREEN = (0x3E, 0x9A, 0x3A)
+LEAF = {"Corn": (0x44, 0xA0, 0x3A), "Sweet Corn": (0x6C, 0xB8, 0x44), "Wheat": (0x7C, 0xB0, 0x40), "Barley": (0x88, 0xB4, 0x48), "Oats": (0x96, 0xBC, 0x50), "Rice": (0x62, 0xB4, 0x44),
+        "Sorghum": (0x58, 0x98, 0x38), "Soybeans": (0x4C, 0xA4, 0x40), "Peanuts": (0x4A, 0x94, 0x3C), "Cotton": (0x40, 0x84, 0x38),
+        "Tomatoes": (0x3A, 0x8C, 0x34), "Strawberries": (0x44, 0x9C, 0x3C), "Potatoes": (0x2E, 0x76, 0x34),
+        "Onions": (0x5C, 0xAC, 0x4C), "Carrots": (0x5E, 0xB4, 0x40), "Lettuce": (0x7C, 0xCC, 0x58), "Tobacco": (0x62, 0x9C, 0x34),
+        "Sunflowers": (0x38, 0x8A, 0x34), "Gladiolus": (0x34, 0x86, 0x4C), "Sugar Cane": (0x78, 0xB8, 0x3C),
+        "Grapes": (0x58, 0xA4, 0x38), "Oranges": (0x24, 0x68, 0x2C), "Almonds": (0x7E, 0xA2, 0x60), "Apples": (0x4E, 0xA2, 0x3E)}
+# a plant's ripe height in plant units (1 unit = k tiles), so a picture can be scaled to fit its frame
+FIT = {"corn": 1.9, "sorghum": 1.9, "cane": 2.1, "sunflower": 2.0, "tobacco": 1.9, "glad": 1.8, "vine": 1.9,
+       "orange": 2.0, "almond": 2.1, "apple": 2.1, "tomato": 1.8}
+TALL = ("corn", "sorghum", "cane", "sunflower", "tobacco", "glad", "tomato")
+BIG = ("vine", "orange", "almond", "apple")
+SOIL = (0x6A, 0x4A, 0x32)
 
 
-def plant(c, name, x, y, t, stage):
-    """One plant at (x, y) (its foot) in cell units, grown to `t` (0 seed .. 1 ripe) at stage 0..7."""
-    ripe, shape = RIPE[name], SHAPE[name]
-    leaf = lerp(GREEN, shade(GREEN, 1.0), 0)
-    dry = lerp(GREEN, (0xB0, 0xA0, 0x48), max(0.0, (t - 0.8) / 0.2)) if shape in ("grain", "corn", "cane") else GREEN
-    if stage == 0:
-        c.ellipse(x - 0.02, y - 0.02, x + 0.02, y + 0.02, (0x40, 0x2C, 0x1C))
+def _ripening(t):
+    return max(0.0, min(1.0, (t - 0.55) / 0.4))
+
+
+class Pl:
+    """Draws one plant in plant units: x to the right, y up from its foot; k tiles to a unit."""
+
+    def __init__(self, c, x, y, k):
+        self.c, self.x, self.y, self.k = c, x, y, k
+
+    def X(self, a):
+        return self.x + a * self.k
+
+    def Y(self, b):
+        return self.y - b * self.k
+
+    def el(self, a, b, rx, ry, col, edge=False):
+        if edge:
+            self.c.ellipse(self.X(a - rx * 1.25), self.Y(b + ry * 1.25), self.X(a + rx * 1.25), self.Y(b - ry * 1.25), shade(col, 0.55))
+        self.c.ellipse(self.X(a - rx), self.Y(b + ry), self.X(a + rx), self.Y(b - ry), col)
+
+    def ln(self, pts, col, w):
+        self.c.line([(self.X(a), self.Y(b)) for a, b in pts], col, max(w * self.k, 0.012))
+
+    def lf(self, a0, b0, a1, b1, w, col):
+        dx, dy = a1 - a0, b1 - b0
+        n = math.hypot(dx, dy) or 1.0
+        px, py = -dy / n * w, dx / n * w
+        mx, my = a0 + dx * 0.4, b0 + dy * 0.4
+        self.c.poly([(self.X(a0), self.Y(b0)), (self.X(mx + px), self.Y(my + py)), (self.X(a1), self.Y(b1)),
+                     (self.X(mx - px), self.Y(my - py))], col)
+
+
+def _corn(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    top = 1.6 * H
+    p.ln([(0, 0), (0, top)], shade(leaf, 0.8), 0.16)
+    for i in range(5):
+        yy = top * (0.12 + 0.17 * i)
+        s = 1 if i % 2 == 0 else -1
+        p.lf(0, yy, s * 1.1 * H * (1 - 0.1 * i), yy + 0.1 * H, 0.2 * H, leaf)
+    if t > 0.4:
+        for dx in (-0.3, 0, 0.3):
+            p.ln([(0, top), (dx * H, top + 0.35 * H)], (0xE8, 0xD0, 0x80), 0.06)
+    if t > 0.5:
+        yy = top * 0.55
+        p.el(0.28, yy, 0.17, 0.4, shade(leaf, 1.15), True)
+        p.el(0.28, yy + 0.24, 0.12, 0.2, lerp(leaf, ripe, _ripening(t)))
+
+
+def _wheat(p, t, leaf, ripe, name):
+    H = 0.3 + 0.7 * t
+    col = lerp(leaf, (0xC8, 0xA8, 0x48), _ripening(t))
+    for i, dx in enumerate((-0.55, -0.28, 0, 0.28, 0.55)):
+        h = (1.25 + 0.15 * (i % 2)) * H
+        p.ln([(dx * 0.5, 0), (dx, h)], col, 0.07)
+        if t > 0.35:
+            hc = lerp(leaf, ripe, _ripening(t))
+            if name == "Wheat":
+                p.el(dx, h + 0.17, 0.09, 0.26, hc)
+                for s in (-1, 1):
+                    p.ln([(dx, h + 0.1), (dx + s * 0.1, h + 0.5)], hc, 0.03)
+            elif name == "Barley":
+                p.el(dx, h + 0.12, 0.08, 0.2, hc)
+                for s in (-0.12, 0, 0.12):
+                    p.ln([(dx, h + 0.2), (dx + s * 2.2, h + 0.9)], shade(hc, 0.85), 0.025)
+            else:  # oats: a loose panicle that droops
+                for s in (-1, 0, 1):
+                    p.ln([(dx, h), (dx + s * 0.18, h - 0.08), (dx + s * 0.24, h - 0.3)], col, 0.03)
+                    p.el(dx + s * 0.24, h - 0.34, 0.05, 0.1, hc)
+    for s in (-1, 1):
+        p.lf(0, 0.1, s * 0.7 * H, 0.9 * H, 0.1 * H, leaf)
+
+
+def _rice(p, t, leaf, ripe, name):
+    H = 0.3 + 0.7 * t
+    p.el(0, -0.05, 1.0, 0.22, (0x7C, 0xB8, 0xDC))
+    p.ln([(-0.6, -0.05), (-0.25, 0)], (0xB8, 0xDC, 0xF0), 0.04)
+    col = lerp(leaf, (0xC0, 0xB0, 0x50), _ripening(t))
+    for dx in (-0.45, -0.15, 0.15, 0.45):
+        h = 1.2 * H
+        if t > 0.45:  # arching, heavy heads
+            hc = lerp(leaf, ripe, _ripening(t))
+            p.ln([(dx * 0.3, 0), (dx * 0.6, h), (dx + 0.35, h * 0.9)], col, 0.07)
+            p.el(dx + 0.38, h * 0.78, 0.07, 0.24, hc, True)
+        else:
+            p.lf(dx * 0.3, 0, dx * 1.3, h, 0.08, col)
+
+
+def _sorghum(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    top = 1.6 * H
+    p.ln([(0, 0), (0, top)], shade(leaf, 0.85), 0.16)
+    for i in range(4):
+        s = 1 if i % 2 == 0 else -1
+        yy = top * (0.15 + 0.2 * i)
+        p.lf(0, yy, s * 1.0 * H, yy + 0.35 * H, 0.14 * H, leaf)
+    if t > 0.4:
+        hc = lerp(leaf, ripe, _ripening(t))
+        p.el(0, top + 0.22, 0.24, 0.42, hc, True)
+        for a, b in ((-0.1, 0.1), (0.08, 0.3), (-0.05, 0.5), (0.1, 0.0)):
+            p.el(a, top + b, 0.06, 0.06, shade(hc, 1.25))
+
+
+def _soy(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    p.ln([(0, 0), (0, 1.0 * H)], shade(leaf, 0.7), 0.1)
+    for ang in (-50, -20, 20, 50):
+        a = math.radians(ang)
+        ex, ey = math.sin(a) * 0.9 * H, 0.35 * H + math.cos(a) * 0.7 * H
+        p.ln([(0, 0.3 * H), (ex, ey)], shade(leaf, 0.7), 0.06)
+        for dx, dy in ((0, 0.12), (-0.18, 0), (0.18, 0)):
+            p.el(ex + dx * H, ey + dy * H, 0.2 * H, 0.15 * H, leaf)
+    if t > 0.55:
+        pc = lerp(leaf, (0xB0, 0xA0, 0x58), _ripening(t))
+        for dx, dy in ((-0.3, 0.45), (0.3, 0.55), (0.05, 0.3), (-0.1, 0.8)):
+            p.el(dx, dy, 0.07, 0.16, pc, True)
+
+
+def _peanut(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    for dx, dy, r in ((-0.5, 0.2, 0.34), (0.5, 0.2, 0.34), (0, 0.45, 0.38), (-0.25, 0.1, 0.3), (0.25, 0.1, 0.3), (0, 0.22, 0.3)):
+        p.el(dx * H, dy * H + 0.1, r * H, r * 0.75 * H, leaf if dy < 0.4 else shade(leaf, 1.12), False)
+    if 0.35 < t < 0.7:
+        for dx, dy in ((-0.35, 0.5), (0.3, 0.35)):
+            p.el(dx, dy, 0.07, 0.07, (0xF8, 0xD8, 0x30))
+    if t > 0.7:
+        for dx in (-0.55, 0.5):
+            p.el(dx, -0.03, 0.18, 0.1, ripe, True)
+            p.el(dx + 0.05, -0.03, 0.03, 0.03, shade(ripe, 0.6))
+
+
+def _cotton(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    p.ln([(0, 0), (0, 1.2 * H)], (0x6A, 0x50, 0x30), 0.1)
+    for s in (-1, 1):
+        p.ln([(0, 0.4 * H), (s * 0.55 * H, 0.9 * H)], (0x6A, 0x50, 0x30), 0.07)
+        p.lf(s * 0.55 * H, 0.9 * H, s * 0.95 * H, 1.05 * H, 0.2 * H, leaf)
+        p.lf(s * 0.3 * H, 0.65 * H, s * 0.8 * H, 0.6 * H, 0.17 * H, leaf)
+    p.lf(0, 1.2 * H, 0, 1.55 * H, 0.2 * H, leaf)
+    if t > 0.55:
+        for dx, dy in ((-0.5, 0.95), (0.55, 0.8), (0, 1.3), (-0.2, 0.6), (0.3, 1.1)):
+            p.el(dx, dy - 0.05, 0.12, 0.1, (0x70, 0x50, 0x30))
+            for a, b in ((-0.08, 0.06), (0.08, 0.06), (0, 0.13)):
+                p.el(dx + a, dy + b, 0.1, 0.1, (0xFC, 0xFC, 0xF8), True)
+
+
+def _tomato(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    p.ln([(0, 0), (0, 1.9 * H)], (0xA8, 0x84, 0x50), 0.07)  # the stake
+    p.ln([(-0.05, 0), (0.05, 1.5 * H)], shade(leaf, 0.7), 0.06)
+    for i in range(4):
+        s = 1 if i % 2 == 0 else -1
+        yy = (0.25 + 0.33 * i) * H
+        p.lf(0, yy, s * 0.7 * H, yy + 0.25 * H, 0.2 * H, leaf)
+        p.lf(0, yy + 0.1 * H, -s * 0.4 * H, yy + 0.4 * H, 0.15 * H, shade(leaf, 1.1))
+    if t > 0.45:
+        fc = lerp((0x78, 0xB0, 0x48), ripe, _ripening(t))
+        for dx, dy in ((0.45, 0.45), (-0.4, 0.8), (0.38, 1.1), (-0.3, 0.35)):
+            p.el(dx * H, dy * H, 0.17, 0.17, fc, True)
+
+
+def _berry(p, t, leaf, ripe, name):
+    H = 0.3 + 0.7 * t
+    for dx, dy in ((-0.5, 0.15), (0.5, 0.15), (0, 0.4), (-0.25, 0.1), (0.25, 0.1)):
+        for a, b in ((0, 0.14), (-0.2, -0.02), (0.2, -0.02)):
+            p.el(dx * H + a * H, dy * H + b * H, 0.2 * H, 0.14 * H, leaf if b < 0.1 else shade(leaf, 1.15))
+    if 0.3 < t < 0.65:
+        for dx, dy in ((-0.4, 0.5), (0.35, 0.45)):
+            p.el(dx, dy, 0.08, 0.08, (0xFC, 0xFC, 0xFC), True)
+            p.el(dx, dy, 0.03, 0.03, (0xF4, 0xD0, 0x30))
+    if t > 0.6:
+        fc = lerp((0xB0, 0xC8, 0x60), ripe, _ripening(t))
+        for dx, dy in ((-0.6, 0.0), (0.55, 0.02), (0.02, 0.0), (-0.28, -0.05), (0.3, -0.04)):
+            p.el(dx, dy + 0.1, 0.12, 0.15, fc, True)
+
+
+def _potato(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    for ang in (-65, -35, -8, 22, 50, 75):
+        a = math.radians(ang)
+        ex, ey = math.sin(a) * 0.85 * H, 0.15 + math.cos(a) * 0.75 * H
+        p.ln([(0, 0), (ex * 0.7, ey * 0.7)], shade(leaf, 0.7), 0.06)
+        p.lf(ex * 0.5, ey * 0.5, ex * 1.15, ey * 1.1, 0.2 * H, leaf)
+        p.el(ex * 1.1, ey * 1.05, 0.14 * H, 0.1 * H, shade(leaf, 1.2))
+    if 0.45 < t < 0.8:
+        for dx, dy in ((-0.2, 0.9), (0.25, 0.8), (0.0, 1.0)):
+            p.el(dx, dy * H + 0.15, 0.08, 0.08, (0xF4, 0xEC, 0xFC), True)
+    if t > 0.7:
+        for dx in (-0.55, 0.45, -0.2):
+            p.el(dx, -0.02, 0.2, 0.13, ripe, True)
+            p.el(dx - 0.05, 0.0, 0.025, 0.025, shade(ripe, 0.55))
+
+
+def _onion(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    for i, dx in enumerate((-0.4, -0.2, 0, 0.2, 0.4)):
+        h = (1.0 + 0.2 * (i % 2)) * H
+        col = lerp(leaf, (0xC8, 0xB4, 0x60), _ripening(t) * 0.8)
+        p.ln([(dx * 0.4, 0.1), (dx * 1.1, h)], col, 0.1)
+    if t > 0.3:
+        p.el(0, 0.1, 0.34 * (0.5 + t * 0.5), 0.28 * (0.5 + t * 0.5), ripe, True)
+        p.ln([(-0.15, 0.1), (-0.05, 0.38), (0, 0.4)], shade(ripe, 0.8), 0.03)
+
+
+def _carrot(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    for ang in (-48, -24, 0, 24, 48):
+        a = math.radians(ang)
+        ex, ey = math.sin(a) * 0.9 * H, 0.1 + math.cos(a) * 1.05 * H
+        p.ln([(0, 0.1), (ex, ey)], leaf, 0.05)
+        for f in (0.5, 0.75, 1.0):
+            mx, my = ex * f, 0.1 + (ey - 0.1) * f
+            for s in (-1, 1):
+                p.ln([(mx, my), (mx + s * 0.18 * H, my + 0.1 * H)], leaf, 0.04)
+    if t > 0.4:
+        p.el(0, 0.02, 0.2 * (0.5 + t * 0.5), 0.11, ripe, True)
+
+
+def _lettuce(p, t, leaf, ripe, name):
+    H = 0.3 + 0.7 * t
+    for ring, (r, col) in enumerate(((0.7, shade(leaf, 0.85)), (0.5, leaf), (0.3, lerp(leaf, ripe, 0.5)))):
+        n = 7 - ring
+        for i in range(n):
+            a = 2 * math.pi * i / n + ring * 0.5
+            cx, cy = math.cos(a) * r * 0.6 * H, 0.38 * H + math.sin(a) * r * 0.32 * H
+            p.el(cx, cy, 0.3 * H, 0.24 * H, col, ring == 0)
+    p.el(0, 0.45 * H, 0.2 * H, 0.17 * H, (0xC8, 0xE8, 0x90))
+
+
+def _tobacco(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    top = 1.5 * H
+    col = lerp(leaf, (0x9C, 0xB0, 0x38), _ripening(t))
+    p.ln([(0, 0), (0, top)], shade(leaf, 0.75), 0.13)
+    for i in range(5):
+        s = 1 if i % 2 == 0 else -1
+        yy = top * (0.08 + 0.17 * i)
+        L = 1.25 * H * (1 - 0.12 * i)
+        p.lf(0, yy, s * L, yy + 0.1 * H - 0.12 * L, 0.34 * H * (1 - 0.1 * i), col)
+        p.ln([(0, yy), (s * L * 0.85, yy - 0.08 * L + 0.1 * H)], shade(col, 0.7), 0.03)
+    if t > 0.6:
+        for dx, dy in ((-0.12, 0.05), (0.12, 0.12), (0, 0.22)):
+            p.el(dx, top + dy, 0.09, 0.09, (0xE8, 0x7C, 0xA8), True)
+
+
+def _sunflower(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    top = 1.6 * H
+    p.ln([(0, 0), (0, top)], shade(leaf, 0.8), 0.17)
+    for i, s in enumerate((1, -1, 1)):
+        yy = top * (0.18 + 0.22 * i)
+        p.lf(0, yy, s * 0.8 * H, yy + 0.15 * H, 0.3 * H, leaf)
+    if t < 0.4:
+        p.el(0, top + 0.05, 0.12 * H + 0.06, 0.12 * H + 0.06, leaf, True)
+    else:
+        r = 0.2 + 0.4 * t
+        for i in range(12):
+            a = 2 * math.pi * i / 12
+            p.el(math.cos(a) * r, top + 0.2 + math.sin(a) * r, 0.17, 0.17, ripe, False)
+        p.el(0, top + 0.2, r * 0.62, r * 0.62, (0x6A, 0x44, 0x22), True)
+        p.el(0, top + 0.2, r * 0.3, r * 0.3, (0x4A, 0x2E, 0x18))
+
+
+def _glad(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    for dx in (-0.25, 0.0, 0.25):
+        p.lf(dx * 0.5, 0, dx * 1.6, 1.2 * H, 0.1 * H, leaf)
+    if t > 0.35:
+        top = 1.6 * H
+        p.ln([(0, 0.2), (0.05, top)], shade(leaf, 0.9), 0.06)
+        n = 3 + int(t * 4)
+        for i in range(n):
+            yy = top - 0.18 * i
+            s = 1 if i % 2 == 0 else -1
+            big = 0.1 + 0.05 * min(i, 3)
+            col = lerp(leaf, ripe, min(1.0, 0.2 + t)) if i > 0 else leaf
+            p.el(0.05 + s * 0.12, yy, big * 1.2, big, col, True)
+            p.el(0.05 + s * 0.12, yy - 0.02, big * 0.5, big * 0.4, lerp(col, (0xFF, 0xFF, 0xFF), 0.5))
+
+
+def _cane(p, t, leaf, ripe, name):
+    H = 0.25 + 0.75 * t
+    col = lerp(leaf, (0xB4, 0xBC, 0x48), _ripening(t))
+    for dx in (-0.3, 0.0, 0.3):
+        h = (1.9 + 0.2 * (dx == 0)) * H
+        p.ln([(dx, 0), (dx, h)], col, 0.18)
+        for j in range(1, 6):
+            p.ln([(dx - 0.1, h * j / 6.5), (dx + 0.1, h * j / 6.5)], shade(col, 0.6), 0.04)
+        for s in (-1, 0.5, 1):
+            p.ln([(dx, h), (dx + s * 0.5 * H, h + 0.1 * H), (dx + s * 0.95 * H, h - 0.25 * H)], leaf, 0.06)
+
+
+def _vine(p, t, leaf, ripe, name):
+    H = 0.3 + 0.7 * t
+    wood = (0x7A, 0x52, 0x2C)
+    wy = 1.2 * H + 0.45
+    p.ln([(0, -0.02), (0, wy + 0.2)], (0x8A, 0x6A, 0x44), 0.12)  # trellis post
+    p.ln([(-1.0, wy), (1.0, wy)], (0x44, 0x44, 0x44), 0.04)  # wire
+    p.ln([(0.1, 0), (-0.12, wy * 0.4), (0.08, wy * 0.7), (0.0, wy)], wood, 0.07)  # twisting trunk
+    p.ln([(0, wy), (-0.75 * H, wy + 0.05), (-0.95 * H, wy - 0.1)], wood, 0.05)
+    p.ln([(0, wy), (0.75 * H, wy + 0.05), (0.95 * H, wy - 0.1)], wood, 0.05)
+    for dx in (-0.85, -0.5, -0.2, 0.2, 0.5, 0.85):
+        for a, b in ((0, 0.12), (-0.12, 0), (0.12, 0), (0, -0.1)):
+            p.el(dx * H + a, wy + 0.06 + b, 0.14 * H + 0.03, 0.12 * H + 0.03, leaf if (a + b) < 0.2 else shade(leaf, 1.15))
+    if t > 0.45:
+        gc = lerp((0x98, 0xC0, 0x58), ripe, _ripening(t))
+        for dx in (-0.55, 0.0, 0.5):
+            for row, count in enumerate((3, 2, 1)):
+                for i in range(count):
+                    p.el(dx + (i - (count - 1) / 2) * 0.17, wy - 0.15 - 0.15 * row, 0.085, 0.085, gc, True)
+
+
+def _crown_tree(p, t, name, leaf, ripe, kind):
+    H = 0.3 + 0.7 * t
+    trunk = (0x6B, 0x42, 0x1F) if kind != "almond" else (0x7C, 0x68, 0x58)
+    th = (0.45 if kind == "orange" else 0.65) * H + 0.1
+    p.ln([(0, 0), (0, th)], trunk, 0.2)
+    if kind == "almond":  # a vase: a forked trunk and an open, ragged crown
+        p.ln([(0, th), (-0.5 * H, th + 0.6 * H)], trunk, 0.12)
+        p.ln([(0, th), (0.5 * H, th + 0.65 * H)], trunk, 0.12)
+        cy = th + 0.65 * H
+        for i in range(14):
+            a = 2 * math.pi * i / 14
+            r = 0.85 * H * (0.5 + 0.5 * ((i * 7) % 5) / 4)
+            p.lf(math.cos(a) * 0.3 * H, cy - 0.1 + math.sin(a) * 0.2 * H, math.cos(a) * r, cy + 0.1 + math.sin(a) * r * 0.75, 0.15 * H, leaf if i % 3 else shade(leaf, 1.12))
+        if 0.3 < t < 0.6:
+            for dx, dy in ((-0.6, 0.2), (0.5, 0.3), (0.0, 0.7), (0.3, 0.0), (-0.3, 0.5)):
+                p.el(dx * H, cy + dy * H, 0.09, 0.09, (0xFC, 0xCC, 0xDC), True)
+        if t > 0.6:
+            fc = lerp((0x8C, 0xB0, 0x58), ripe, _ripening(t))
+            for dx, dy in ((-0.6, 0.2), (0.5, 0.3), (0.0, 0.7), (0.3, 0.0), (-0.3, 0.5), (0.65, 0.65)):
+                p.el(dx * H, cy + dy * H, 0.08, 0.14, fc, True)
         return
-    h = 0.06 + 0.2 * t
-    if shape == "grain":
-        for dx in (-0.06, -0.02, 0.02, 0.06):
-            c.line([(x + dx * 0.4 * t, y), (x + dx * (1 + t), y - h)], dry, 0.015)
-            if t > 0.55:
-                c.ellipse(x + dx * (1 + t) - 0.012, y - h - 0.05, x + dx * (1 + t) + 0.012, y - h + 0.01, ripe)
-    elif shape == "corn":
-        c.line([(x, y), (x, y - h * 1.4)], dry, 0.025)
-        for sgn in (-1, 1):
-            c.line([(x, y - h * 0.5), (x + sgn * h * 0.8, y - h * 0.9)], dry, 0.02)
-            c.line([(x, y - h * 0.9), (x + sgn * h * 0.7, y - h * 1.2)], dry, 0.018)
-        if t > 0.6:
-            c.ellipse(x + 0.01, y - h * 0.9, x + 0.045, y - h * 0.45, ripe)
-    elif shape in ("bush", "low"):
-        r = 0.03 + 0.08 * t
-        yy = y - r * (0.6 if shape == "low" else 1.0)
-        for dx, dy in ((-0.6, 0.2), (0.6, 0.2), (0, -0.3), (0, 0.3)):
-            c.ellipse(x + dx * r - r * 0.7, yy + dy * r - r * 0.7, x + dx * r + r * 0.7, yy + dy * r + r * 0.7, leaf)
-        if t > 0.6:
-            for dx, dy in ((-0.6, 0.1), (0.5, 0.3), (0.05, -0.4), (0.2, 0.6)):
-                c.ellipse(x + dx * r - 0.016, yy + dy * r - 0.016, x + dx * r + 0.016, yy + dy * r + 0.016, ripe)
-    elif shape == "root":
-        for ang in (-50, -20, 10, 40):
-            a = math.radians(ang)
-            c.line([(x, y), (x + math.sin(a) * h, y - math.cos(a) * h)], leaf, 0.02)
-        if t > 0.6:
-            c.ellipse(x - 0.03, y - 0.01, x + 0.03, y + 0.04, ripe)
-    elif shape == "leaf":
-        r = 0.03 + 0.07 * t
-        for ang in range(0, 360, 60):
-            a = math.radians(ang)
-            ex, ey = x + math.cos(a) * r * 0.8, y - r * 0.8 + math.sin(a) * r * 0.8
-            c.ellipse(ex - r * 0.6, ey - r * 0.6, ex + r * 0.6, ey + r * 0.6, lerp(GREEN, ripe, max(0, t - 0.4) * 1.2))
-    elif shape == "flower":
-        c.line([(x, y), (x, y - h * 1.5)], leaf, 0.025)
-        c.line([(x, y - h * 0.6), (x + h * 0.5, y - h * 0.8)], leaf, 0.02)
-        r = 0.015 + 0.055 * t
-        if t > 0.4:
-            for ang in range(0, 360, 45):
-                a = math.radians(ang)
-                c.ellipse(x + math.cos(a) * r - r * 0.5, y - h * 1.5 + math.sin(a) * r - r * 0.5,
-                          x + math.cos(a) * r + r * 0.5, y - h * 1.5 + math.sin(a) * r + r * 0.5, ripe)
-            c.ellipse(x - r * 0.6, y - h * 1.5 - r * 0.6, x + r * 0.6, y - h * 1.5 + r * 0.6, (0x6A, 0x44, 0x22))
-    elif shape == "spike":
-        c.line([(x, y), (x, y - h * 1.5)], leaf, 0.02)
-        for k in range(1, 5):
-            if t > 0.5 or k < 3:
-                col = ripe if t > 0.55 else leaf
-                c.ellipse(x - 0.025 + (k % 2) * 0.02, y - h * 0.35 * k - 0.02, x + 0.025 + (k % 2) * 0.02, y - h * 0.35 * k + 0.02, col)
-    elif shape == "cane":
-        for dx in (-0.025, 0.025):
-            c.line([(x + dx, y), (x + dx, y - h * 1.5)], dry, 0.03)
-            for k in range(1, 4):
-                c.line([(x + dx - 0.02, y - h * 0.38 * k), (x + dx + 0.02, y - h * 0.38 * k)], shade(dry, 0.7), 0.01)
-        for sgn in (-1, 1):
-            c.line([(x, y - h * 1.2), (x + sgn * h * 0.7, y - h * 1.6)], leaf, 0.018)
-    else:  # vine and tree: a trunk and a crown, fruit when ripe
-        trunk = (0x6B, 0x42, 0x1F)
-        c.line([(x, y), (x, y - h * 0.8)], trunk, 0.03)
-        r = 0.04 + 0.07 * t
-        c.ellipse(x - r, y - h * 0.8 - r * 1.2, x + r, y - h * 0.8 + r * 0.5, leaf)
-        if t > 0.6:
-            for dx, dy in ((-0.5, -0.4), (0.5, -0.3), (0, -0.9), (0.1, 0.0)):
-                c.ellipse(x + dx * r - 0.018, y - h * 0.8 + dy * r - 0.018, x + dx * r + 0.018, y - h * 0.8 + dy * r + 0.018, ripe)
+    r = (0.4 if kind == "orange" else 0.5) + 0.5 * t
+    cy = th + r * 0.8
+    body = leaf
+    for dx, dy, rr in ((-0.55, -0.1, 0.62), (0.55, -0.1, 0.62), (0, 0.15, 0.75), (-0.3, 0.4, 0.55), (0.3, 0.4, 0.55)):
+        p.el(dx * r, cy + dy * r, rr * r, rr * r * (0.85 if kind == "apple" else 0.95), shade(body, 0.8))
+    for dx, dy, rr in ((-0.5, -0.05, 0.5), (0.5, -0.05, 0.5), (0, 0.2, 0.62), (-0.25, 0.4, 0.42), (0.28, 0.4, 0.42)):
+        p.el(dx * r, cy + dy * r, rr * r, rr * r * (0.85 if kind == "apple" else 0.95), body)
+    p.el(-0.2 * r, cy + 0.5 * r, 0.3 * r, 0.22 * r, shade(body, 1.2))
+    spots = ((-0.65, 0.0), (0.6, 0.05), (0.0, 0.3), (-0.3, 0.6), (0.35, 0.55), (0.05, -0.15), (0.7, 0.4))
+    if 0.35 < t < 0.65 and kind == "apple":
+        for dx, dy in spots:
+            p.el(dx * r, cy + dy * r, 0.1, 0.1, (0xFC, 0xE4, 0xEC), True)
+    if 0.35 < t < 0.65 and kind == "orange":
+        for dx, dy in spots[:5]:
+            p.el(dx * r, cy + dy * r, 0.08, 0.08, (0xFC, 0xFC, 0xF4), True)
+    if t > 0.55:
+        fc = lerp((0x9C, 0xC0, 0x48) if kind == "orange" else (0xA8, 0xC8, 0x58), ripe, _ripening(t))
+        fr = 0.17 if kind == "orange" else 0.14
+        for dx, dy in spots:
+            p.el(dx * r, cy + dy * r, fr, fr, fc, True)
+            if kind == "apple":
+                p.ln([(dx * r, cy + dy * r + fr), (dx * r + 0.03, cy + dy * r + fr + 0.1)], (0x5A, 0x3A, 0x1C), 0.03)
+
+
+def plant(c, name, x, y, t, stage, k=0.26):
+    """One plant at (x, y) (its foot) in cell units, grown to `t` (0 seed .. 1 ripe) at stage 0..7; k tiles to a plant unit."""
+    if stage == 0:
+        c.ellipse(x - 0.025, y - 0.02, x + 0.025, y + 0.02, (0x40, 0x2C, 0x1C))
+        c.ellipse(x - 0.012, y - 0.014, x + 0.012, y + 0.002, (0x70, 0x54, 0x36))
+        return
+    shape, leaf, ripe = SHAPE[name], LEAF[name], RIPE[name]
+    p = Pl(c, x, y, k)
+    draw = {"corn": _corn, "wheat": _wheat, "barley": _wheat, "oats": _wheat, "rice": _rice, "sorghum": _sorghum,
+            "soy": _soy, "peanut": _peanut, "cotton": _cotton, "tomato": _tomato, "berry": _berry, "potato": _potato,
+            "onion": _onion, "carrot": _carrot, "lettuce": _lettuce, "tobacco": _tobacco, "sunflower": _sunflower,
+            "glad": _glad, "cane": _cane, "vine": _vine}.get(shape)
+    if draw:
+        draw(p, t, leaf, ripe, name)
+    else:
+        _crown_tree(p, t, name, leaf, ripe, shape)
+
+
+def crop_fit(name):
+    """The k that fits this crop's ripe plant in a frame about 0.62 tile high."""
+    return 0.62 / FIT.get(SHAPE[name], 1.5)
 
 
 def crop_stage(s, name, stage):
     """Growth tile `stage` (0..7): bare rows, then plants that grow and ripen."""
     c = Cv(1, 1, s)
-    c.rect(0, 0, 1, 1, (0x6A, 0x4A, 0x32))
+    c.rect(0, 0, 1, 1, SOIL)
     for k in range(4):
         y = 0.12 + 0.24 * k
         c.line([(0, y), (1, y)], (0x55, 0x3A, 0x26), 0.05)
     t = stage / 7.0
-    for row in range(4):
-        for cx in (0.27, 0.73):
-            plant(c, name, cx, 0.2 + 0.24 * row + 0.08, t, stage)
+    shape = SHAPE[name]
+    if shape in BIG:
+        spots, k = [(0.27, 0.55), (0.73, 0.55), (0.27, 0.98), (0.73, 0.98)], 0.25
+    elif shape in TALL:
+        spots, k = [(0.27, 0.42), (0.73, 0.42), (0.5, 0.7), (0.27, 0.98), (0.73, 0.98)], 0.2
+    else:
+        spots, k = [(cx, 0.28 + 0.24 * row) for row in range(4) for cx in (0.27, 0.73)], 0.24
+    for cx, cy in spots:
+        plant(c, name, cx, cy, t, stage, k)
     return c.done()
 
 
@@ -599,10 +925,8 @@ def crop_icon(s, name, frame):
     c = Cv(1, 1, s)
     c.rect(0, 0, 1, 1, frame)
     c.rect(0.08, 0.08, 0.92, 0.92, (0xF4, 0xEC, 0xD0))
-    c.rect(0.08, 0.76, 0.92, 0.92, (0x8A, 0x62, 0x3C))
-    c.z, c.ox, c.oy = 2.4, 0.5 - 0.5 * 2.4, 0.84 - 0.82 * 2.4
-    plant(c, name, 0.5, 0.82, 1.0, 7)
-    c.z, c.ox, c.oy = 1.0, 0.0, 0.0
+    c.rect(0.08, 0.8, 0.92, 0.92, (0x8A, 0x62, 0x3C))
+    plant(c, name, 0.5, 0.84, 1.0, 7, crop_fit(name))
     for box in ((0, 0, 1, 0.08), (0, 0.92, 1, 1), (0, 0, 0.08, 1), (0.92, 0, 1, 1)):
         c.rect(*box, frame)
     return c.done()
@@ -1146,9 +1470,7 @@ def crop_sign(s, name):
     c.rect(0.12, 0.1, 1.88, 1.3, (0x22, 0x22, 0x22))
     c.rect(0.2, 0.18, 1.8, 1.22, (0xF4, 0xEC, 0xD0))
     c.rect(0.2, 0.9, 1.8, 1.22, (0x8A, 0x62, 0x3C))
-    c.z, c.ox, c.oy = 2.5, 1.0 - 0.5 * 2.5, 1.1 - 0.82 * 2.5
-    plant(c, name, 0.5, 0.82, 1.0, 7)
-    c.z, c.ox, c.oy = 1.0, 0.0, 0.0
+    plant(c, name, 1.0, 1.14, 1.0, 7, 0.86 / FIT.get(SHAPE[name], 1.5))
     # the board's frame goes over the plant's edges
     for box in ((0.12, 0.1, 1.88, 0.18), (0.12, 1.22, 1.88, 1.3), (0.12, 0.1, 0.2, 1.3), (1.8, 0.1, 1.88, 1.3)):
         c.rect(*box, (0x22, 0x22, 0x22))
