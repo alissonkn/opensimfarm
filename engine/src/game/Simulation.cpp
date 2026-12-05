@@ -2756,7 +2756,7 @@ const std::vector<Simulation::SpareCropMarket>& Simulation::SpareMarket()
             continue;
         }
         CropDef def;
-        if (_spare.size() >= 96 || !LoadCropFile(_gameDir, n, def) || (def.art.size() < 14 * 128 && !def.HasArgbArt()))
+        if (_spare.size() >= 96 || !LoadCropFile(_gameDir, n, def) || (!def.HasIconArt() && !HavePackCrops()))
             continue;
         SpareCropMarket m;
         m.file = n;
@@ -2765,6 +2765,8 @@ const std::vector<Simulation::SpareCropMarket>& Simulation::SpareMarket()
         m.yield = def.Yield();
         if (def.HasArgbArt())
             m.iconArgb = def.IconArgb16();
+        else if (!def.HasIconArt()) // (a pack crop with no "art": a plain icon)
+            m.iconArgb = CropDef::PlainIcon16();
         else
         {
             const TileSheet t = DecodeTiles16(def.art, 14);

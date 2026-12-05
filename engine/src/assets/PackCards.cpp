@@ -63,7 +63,7 @@ void Rect(const Json& v, int r[4], const std::string& where)
     if (!v.IsArray() || v.array.size() != 4)
         Bad(where + " must be a rectangle [x0, y0, x1, y1]");
     for (int k = 0; k < 4; ++k)
-        r[k] = Whole(v.array[static_cast<size_t>(k)], 0, 639, where);
+        r[k] = Whole(v.array[static_cast<size_t>(k)], 0, k & 1 ? 479 : 639, where); // (x0, x1 within the width, y0, y1 the height)
     if (r[2] <= r[0] || r[3] <= r[1])
         Bad(where + " must have its right below and right of its left and top");
 }

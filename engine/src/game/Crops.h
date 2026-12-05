@@ -32,6 +32,8 @@ struct CropDef
     bool HasArgbArt() const { return !artArgb.empty(); }
     // the icon with the green frame (tile 13 of the art) as 16 x 16 opaque ARGB; empty without truecolour art
     std::vector<uint32_t> IconArgb16() const;
+    static std::vector<uint32_t> PlainIcon16();   // a stand-in 16 x 16 icon for a pack crop that has no "art"
+    bool HasIconArt() const { return HasArgbArt() || art.size() >= 14 * 128; } // a crop file of the original always has its pictures
 
     int B(int off) const { return p[off]; }
     int P6() const { return p[6]; }               // first stage picture of the timeline

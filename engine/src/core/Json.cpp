@@ -18,8 +18,8 @@ const Json* Json::Get(const std::string& key) const
 int Json::Int(const std::string& key, int fallback) const
 {
     const Json* v = Get(key);
-    if (!v || v->type != Type::Number || !std::isfinite(v->number) || std::fabs(v->number) > 2e9)
-        return fallback;
+    if (!v || v->type != Type::Number || !std::isfinite(v->number) || std::fabs(v->number) > 2e9 || v->number != std::floor(v->number))
+        return fallback; // (a number with a fraction is no int: 1.5 is not quietly 1)
     return static_cast<int>(v->number);
 }
 
@@ -58,8 +58,8 @@ struct Parser
     bool Literal(const char* word)
     {
         size_t k = 0;
-        while (word[k])
-            if (i + k >= s.size() || s[i + k] != word[k++])
+        for (; word[k]; ++k)
+            if (i + k >= s.size() || s[i + k] != word[k])
                 return false;
         i += k;
         return true;

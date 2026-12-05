@@ -38,6 +38,13 @@ bool DecodeTileSheetPng(const std::vector<uint8_t>& png, int tileSize, int colum
                 std::to_string(rows * tileSize) + " needed)";
         return false;
     }
+    // a small file can decode to gigabytes: a sheet may be a little larger than its tiles need, not much
+    if (static_cast<long long>(w) > static_cast<long long>(columns) * tileSize * 2 || static_cast<long long>(h) > static_cast<long long>(rows) * tileSize * 2)
+    {
+        error = "the image is " + std::to_string(w) + " x " + std::to_string(h) + ", more than twice the " + std::to_string(columns * tileSize) +
+                " x " + std::to_string(rows * tileSize) + " its tiles need";
+        return false;
+    }
     RgbaPicture image;
     if (!DecodePng(png, image, error))
         return false;

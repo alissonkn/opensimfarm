@@ -133,6 +133,16 @@ static std::map<std::string, std::string> ReadSettingsFile()
     return out;
 }
 
+// A prebuilt farm of the region screen named SCEN0.SSM .. SCEN7.SSM that no file holds (a game played with a pack alone):
+// made from its region. False when the name is not one of those or the farm cannot be made (`err` says why then).
+static bool PrebuiltFarmFromPack(const Megadata& mega, const std::string& gameDir, const std::string& name, GameState& out, std::string& err)
+{
+    if (!(name.size() == 9 && name.compare(0, 4, "SCEN") == 0 && name[4] >= '0' && name[4] <= '7' && name.compare(5, 4, ".SSM") == 0))
+        return false;
+    GameState tmpl;
+    return LoadTemplateState(mega, gameDir, tmpl, err) && GeneratePrebuiltFarm(name[4] - '0', gameDir, mega, tmpl, out, err);
+}
+
 static std::string ResolveFarm(const std::string& gameDir, const std::string& arg)
 {
     if (std::filesystem::exists(arg))
@@ -4019,7 +4029,8 @@ int main(int argc, char** argv)
             return 1;
         }
     }
-    else if (!state->Load(*gameDir, ResolveFarm(*gameDir, farmName), err))
+    else if (!(packOnly && ResolveFarm(*gameDir, farmName).empty() && PrebuiltFarmFromPack(mega, *gameDir, farmName, *state, err)) &&
+             !state->Load(*gameDir, ResolveFarm(*gameDir, farmName), err))
     {
         Fatal("Could not load the farm " + farmName + "\n" + err);
         SDL_Quit();
@@ -4118,7 +4129,7 @@ int main(int argc, char** argv)
     }
     if (g_picturePack.Size())
         gfxUi.SetPicturePack(&g_picturePack);
-    if (g_hasTheme)
+    if (g_hasTheme || packOnly) // (a pack alone has no palette: a theme it leaves out is the engine's default, in g_theme)
         gfxUi.SetTheme(&g_theme);
     // interface settings of the last session (settings.txt in the settings folder: key=value lines)
     std::map<std::string, int> settings;
@@ -4193,7 +4204,7 @@ int main(int argc, char** argv)
     bool running = true;
     InputScript script; // (OPENSIMFARM_SCRIPT: test input)
     // without a farm on the command line the game starts at the Select-a-Region screen
-    bool atStart = argc <= 2;
+    bool atStart = packOnly ? argc <= 1 : argc <= 2; // (with --pack removed from the arguments, a farm is argv[1])
     StartScreen start(gfxUi, *gameDir);
     start.SetPhone(phone);
     // the intro pictures come before the first region screen of a run; a farm opened from the command line has
@@ -4206,12 +4217,7 @@ int main(int argc, char** argv)
         auto next = std::make_unique<GameState>();
         const std::string path = ResolveFarm(*gameDir, name);
         // a prebuilt farm of the region screen with no SCEN file (a game played with a pack alone): made from its region
-        bool made = false;
-        if (path.empty() && packOnly && name.size() == 9 && name.compare(0, 4, "SCEN") == 0 && name[4] >= '0' && name[4] <= '7' && name.compare(5, 4, ".SSM") == 0)
-        {
-            GameState tmpl;
-            made = LoadTemplateState(mega, *gameDir, tmpl, err) && GeneratePrebuiltFarm(name[4] - '0', *gameDir, mega, tmpl, *next, err);
-        }
+        const bool made = path.empty() && packOnly && PrebuiltFarmFromPack(mega, *gameDir, name, *next, err);
         if (!made && (path.empty() || !next->Load(*gameDir, path, err)))
         {
             ui.ShowMessage(TrF("Could not load {0}", name));
@@ -4371,7 +4377,8 @@ int main(int argc, char** argv)
             {
                 char num[16];
                 std::snprintf(num, sizeof num, "-%04d", shotFrame);
-                save(shotPath.substr(0, shotPath.rfind('.')) + num + shotPath.substr(shotPath.rfind('.')));
+                const size_t dot = shotPath.rfind('.'); // no extension: the number goes on the end
+                save(dot == std::string::npos ? shotPath + num : shotPath.substr(0, dot) + num + shotPath.substr(dot));
             }
             if (shotFrame >= shotAt)
             {
@@ -4853,15 +4860,13 @@ int main(int argc, char** argv)
                     {
                         shownArt = artSig;
                         MapGraphics patched = gfx;
-                        bool any = false;
                         for (int i = 0; i < static_cast<int>(state->crops.size()) && i < 16; ++i)
                             if (state->crops[i].HasArgbArt())
-                                any = ApplyCropArtArgb(patched.plain, i, state->crops[i].artArgb, state->crops[i].artSize) || any;
-                        if (any)
-                        {
-                            view.SetPlainTiles(renderer, patched);
-                            gfxUi.SetPlainTiles(patched.plain);
-                        }
+                                ApplyCropArtArgb(patched.plain, i, state->crops[i].artArgb, state->crops[i].artSize);
+                        // always: a loaded game whose crops have no pictures must put the pack's own tiles back over the
+                        // previous game's crop pictures
+                        view.SetPlainTiles(renderer, patched);
+                        gfxUi.SetPlainTiles(patched.plain);
                     }
                 }
                 else

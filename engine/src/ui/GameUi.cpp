@@ -1052,10 +1052,12 @@ void GameUi::ListSpareCrops()
     for (const std::string& n : CropFiles(_ctx.gameDir)) // (a pack's crops, else the CROPS folder's, sorted)
     {
         CropDef def;
-        if (loaded.count(n) || _spareCrops.size() >= 64 || !LoadCropFile(_ctx.gameDir, n, def) || (def.art.size() < 14 * 128 && !def.HasArgbArt()))
+        if (loaded.count(n) || _spareCrops.size() >= 64 || !LoadCropFile(_ctx.gameDir, n, def) || (!def.HasIconArt() && !HavePackCrops()))
             continue;
         if (def.HasArgbArt())
             _spareCrops.push_back({ n, def.name, {}, def.IconArgb16() });
+        else if (!def.HasIconArt()) // (a pack crop with no "art": a plain icon)
+            _spareCrops.push_back({ n, def.name, {}, CropDef::PlainIcon16() });
         else
         {
             const TileSheet t = DecodeTiles16(def.art, 14);

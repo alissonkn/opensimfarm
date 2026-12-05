@@ -158,6 +158,18 @@ std::vector<std::string> DefaultCropFiles()
              "cotton.crp", "onions.crp", "tomatoes.crp", "lettuce.crp", "carrots.crp", "strawber.crp", "sugar.crp", "peanuts.crp" };
 }
 
+std::vector<uint32_t> CropDef::PlainIcon16()
+{
+    std::vector<uint32_t> out(256, 0xFFD8C08Au); // tan with a brown frame and a green sprout
+    for (int i = 0; i < 16; ++i)
+        out[static_cast<size_t>(i)] = out[static_cast<size_t>(240 + i)] = out[static_cast<size_t>(i) * 16] = out[static_cast<size_t>(i) * 16 + 15] = 0xFF80502Au;
+    for (int y = 4; y < 12; ++y)
+        out[static_cast<size_t>(y) * 16 + 8] = out[static_cast<size_t>(y) * 16 + 7] = 0xFF3F9F3Fu;
+    for (int k = 0; k < 3; ++k)
+        out[static_cast<size_t>(5 + k) * 16 + 5 + k] = out[static_cast<size_t>(5 + k) * 16 + 10 - k] = 0xFF3F9F3Fu;
+    return out;
+}
+
 std::vector<uint32_t> CropDef::IconArgb16() const
 {
     std::vector<uint32_t> out;

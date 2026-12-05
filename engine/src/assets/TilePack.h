@@ -36,8 +36,8 @@ namespace osf {
 // `columns` wide. False with `error` set when it is not a PNG, is too small for the grid, or is oversized.
 bool DecodeTileSheetPng(const std::vector<uint8_t>& png, int tileSize, int columns, int count, TileSheet& out, std::string& error);
 
-// Reads `dir`/tilepack.json and its sheets into out.plain, out.masked and out.events (out.events stays as it was
-// when the pack has none). The palette and every other field of `out` are left alone. All or nothing: on failure
+// Reads `dir`/tilepack.json and its sheets into out.plain, out.masked and out.events (a pack with sheets but no
+// "events" has no event ground: out.events is emptied, since the original's would not match the pack's art). The palette and every other field of `out` are left alone. All or nothing: on failure
 // `out` is unchanged and `error` says what is wrong. A pack without "sheets" succeeds and leaves `out` alone; `loaded`
 // (if given) tells which happened.
 bool LoadTilePack(const std::string& dir, MapGraphics& out, std::string& error, bool* loaded = nullptr);
