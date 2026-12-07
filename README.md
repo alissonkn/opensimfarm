@@ -12,6 +12,8 @@ reads them from your installation at startup, without copying or changing them. 
 original program: it was written from scratch, from a description of how the game behaves and how its files are laid
 out.
 
+More details: https://archive.org/search?query=%22SimFarm%22
+
 Does OpenSimFarm use AI? *YES*. It's 2026, of course it does.
 
 ## Features
