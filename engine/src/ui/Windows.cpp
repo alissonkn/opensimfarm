@@ -2042,6 +2042,7 @@ private:
         { N_("Ctrl+1/2/3"), N_("Interface size.") },
         { N_("Esc"), N_("Drop the tool or close the window.") },
         { N_("Fields"), N_("PLANT a crop on 8 x 8 cells of clear land you own, one free cell away from other fields. Machines do the work.") },
+        { N_("Spray"), N_("SPRAY to keep your crop healthy. Key shortcuts: F fertilise, P pesticide, H herbicide, U fungicide.") },
         { N_("Water"), N_("Wet soil? Dig empty ditches along the field. Dry? Fill ditches from a pump.") },
         { N_("Examine"), N_("Click a field for its schedule.") },
         { N_("Land"), N_("Map, Property mode: buy more land.") },
