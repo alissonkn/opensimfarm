@@ -2611,6 +2611,32 @@ bool GameUi::HandleEventCore(const SDL_Event& e)
         const bool menu = _openMenu >= 0 || (e.type == SDL_MOUSEBUTTONDOWN && MenuAt(e.button.x / s, e.button.y / s) >= 0);
         if ((e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL) && !menu)
             return true;
+    } else { // Not flying:
+        if (e.type == SDL_KEYDOWN) {
+            switch (e.key.keysym.sym) {
+                // Sprayer shortcuts:
+                case SDLK_f: _tool = Tool::Spray; _toolParam = 6; break; // Fertilise.
+                case SDLK_p: _tool = Tool::Spray; _toolParam = 7; break; // Pesticide.
+                case SDLK_h: _tool = Tool::Spray; _toolParam = 8; break; // Herbicide.
+                case SDLK_u: _tool = Tool::Spray; _toolParam = 9; break; // Fungicide.
+
+                // Zoom:
+                case SDLK_PLUS: case SDLK_KP_PLUS: case SDLK_EQUALS:
+                    {
+                        const SDL_Rect m = MapPixels();
+                        _ctx.view->ZoomStep(1, m.w / 2, m.h / 2);
+                    }
+                    break;
+                case SDLK_MINUS: case SDLK_KP_MINUS:
+                    {
+                        const SDL_Rect m = MapPixels();
+                        _ctx.view->ZoomStep(-1, m.w / 2, m.h / 2);
+                    }
+                    break;
+
+                default: break;
+            }
+        }
     }
     if (!_events.empty())
     {
