@@ -2612,7 +2612,8 @@ bool GameUi::HandleEventCore(const SDL_Event& e)
         if ((e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL) && !menu)
             return true;
     } else { // Not flying:
-        if (e.type == SDL_KEYDOWN) {
+        if (_windows.empty() && // Ignore shortcuts when in a window where the user may be typing.
+            e.type == SDL_KEYDOWN) {
             switch (e.key.keysym.sym) {
                 // Sprayer shortcuts:
                 case SDLK_f: _tool = Tool::Spray; _toolParam = 6; break; // Fertilise.
