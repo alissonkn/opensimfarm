@@ -42,6 +42,10 @@ struct Rect
     bool Contains(int px, int py) const { return px >= x && py >= y && px < x + w && py < y + h; }
 };
 
+// the original scroll bar art: a 16 pixel wide column with raised arrow buttons at the ends, a checkered track
+// and the raised thumb between them (the SELL window's); thumb {} leaves the track empty
+void DrawRaisedScrollbar(Gfx& g, const Rect& bar, const Rect& thumb);
+
 // A floating window: title bar, then the background picture from the archive as its content.
 // Positions are in the 640x480 interface coordinate system.
 class Window

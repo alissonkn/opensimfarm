@@ -4362,6 +4362,9 @@ int main(int argc, char** argv)
                     ui.onCommand("save");
                 else if (k == SDLK_F9)
                     ui.onCommand("load");
+                else if ((k == SDLK_PAGEUP || k == SDLK_PAGEDOWN || k == SDLK_HOME || k == SDLK_END) &&
+                         !ui.TextFocus() && !ui.ArrowKeysTaken())
+                    view.ScrollPage(k);
             }
             view.HandleEvent(e);
         }

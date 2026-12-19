@@ -2474,7 +2474,7 @@ msgid "Scroll"
 msgstr ""
 
 #: src/ui/Windows.cpp
-msgid "Right or middle drag, arrow keys or WASD, the scroll bars, or the map edges (check box under -)."
+msgid "Right or middle drag, arrow keys or WASD, page up/down keys, home and end keys, the scroll bars, or the map edges (check box under -)."
 msgstr ""
 
 #: src/ui/Windows.cpp

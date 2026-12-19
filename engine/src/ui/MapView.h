@@ -40,6 +40,7 @@ public:
 
     void HandleEvent(const SDL_Event& e);
     void Update(float dt);
+    void ScrollPage(SDL_Keycode k); // Page Up / Page Down scroll one view; Home / End go to the top / bottom
     void Draw(SDL_Renderer* renderer, int width, int height);
 
     // Cell under a window position, or false when outside the map.
@@ -60,6 +61,8 @@ public:
     // visible cell rectangle and re-centring, for the overview map
     void VisibleCells(float& x0, float& y0, float& w, float& h) const { x0 = _camX / 16; y0 = _camY / 16; w = _viewW / _zoom / 16; h = _viewH / _zoom / 16; }
     void SetTopLeft(int cx, int cy) { _camX = cx * 16.0f; _camY = cy * 16.0f; ClampCamera(); }
+    // step by whole cells without disturbing a fractional position on the other axis (scroll arrows, auto-scroll)
+    void ScrollByCells(int dx, int dy) { _camX += dx * 16.0f; _camY += dy * 16.0f; ClampCamera(); }
     void SetCamera(int px, int py) { _camX = static_cast<float>(px); _camY = static_cast<float>(py); ClampCamera(); }
     void CenterOn(float cx, float cy) { _camX = cx * 16 - _viewW / _zoom / 2; _camY = cy * 16 - _viewH / _zoom / 2; ClampCamera(); }
     // window-pixel rectangle covering cells (cx, cy) .. (cx + w - 1, cy + h - 1)
