@@ -189,12 +189,11 @@ public:
             g.Fill(down.x + 4 - i, down.y + down.h - 4 - i, 2 * i + 1, 1, kBlack);
         }
         const int n = static_cast<int>(_list.size());
-        const int track = area.h - 2 * kBar;
         if (n > kRows)
         {
-            const int th = std::max(6, track * kRows / n), ty = up.y + kBar + (track - th) * _top / (n - kRows);
-            g.Fill(up.x + 1, ty, kBar - 2, th, kLightGrey);
-            g.Bevel(up.x + 1, ty, kBar - 2, th, true);
+            const Rect t = Thumb();
+            g.Fill(t.x, t.y, t.w, t.h, kLightGrey);
+            g.Bevel(t.x, t.y, t.w, t.h, true);
         }
         g.Frame(area.x - 1, area.y - 1, area.w + 2, area.h + 2, kBlack);
 
@@ -222,12 +221,19 @@ public:
     void Click(int x, int y, UiContext&) override
     {
         const int n = static_cast<int>(_list.size());
+        const Rect a = ListArea();
         if (UpArrow().Contains(x, y))
-            _top = std::max(0, _top - 1);
+            MoveSelection(-1);
         else if (DownArrow().Contains(x, y))
-            _top = std::min(std::max(0, n - kRows), _top + 1);
-        else if (const Rect a = ListArea(); x >= a.x + a.w - kBar && x < a.x + a.w && y >= a.y && y < a.y + a.h)
-            _top = std::clamp(_top + (y < a.y + a.h / 2 ? -kRows : kRows), 0, std::max(0, n - kRows)); // the track pages
+            MoveSelection(1);
+        else if (n > kRows && Track().Contains(x, y))
+        {
+            // a click on the track jumps the thumb there; a press on the thumb keeps the pointer's place in it
+            if (!Thumb().Contains(x, y))
+                MoveThumb(y, 0);
+            _barDragDY = y - Thumb().y;
+            _barDrag = true;
+        }
         else if (a.Contains(x, y))
         {
             const int i = _top + (y - a.y) / 16;
@@ -235,17 +241,27 @@ public:
                 Choose(i);
         }
     }
+    bool Drag(int, int y, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        MoveThumb(y, _barDragDY);
+        return true;
+    }
+    bool Release(int, int, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        _barDrag = false;
+        return true;
+    }
     bool KeyDown(SDL_Keycode k, UiContext&) override
     {
         const int n = static_cast<int>(_list.size());
         if (k != SDLK_UP && k != SDLK_DOWN && k != SDLK_PAGEUP && k != SDLK_PAGEDOWN && k != SDLK_HOME && k != SDLK_END)
             return false;
         const int step = k == SDLK_UP ? -1 : k == SDLK_DOWN ? 1 : k == SDLK_PAGEUP ? -kRows : k == SDLK_PAGEDOWN ? kRows : k == SDLK_HOME ? -n : n;
-        Choose(std::clamp(_sel + step, 0, std::max(0, n - 1)));
-        if (_sel < _top)
-            _top = _sel;
-        else if (_sel >= _top + kRows)
-            _top = _sel - kRows + 1;
+        MoveSelection(step);
         return true;
     }
     bool Wheel(int dy) override
@@ -260,10 +276,43 @@ private:
     std::vector<Entry> _list;
     std::string _loadedNames;
     int _sel = 0, _top = 0, _crop = 0;
+    bool _barDrag = false;
+    int _barDragDY = 0;
 
     static Rect ListArea() { return { 0xB0, 0x18 - kTitleH, 128, 128 }; }
     static Rect UpArrow() { const Rect a = ListArea(); return { a.x + a.w - kBar, a.y, kBar, kBar }; }
     static Rect DownArrow() { const Rect a = ListArea(); return { a.x + a.w - kBar, a.y + a.h - kBar, kBar, kBar }; }
+    static Rect Track() { const Rect a = ListArea(); return { a.x + a.w - kBar, a.y + kBar, kBar, a.h - 2 * kBar }; }
+    Rect Thumb() const
+    {
+        const int n = static_cast<int>(_list.size());
+        if (n <= kRows)
+            return {};
+        const Rect up = UpArrow();
+        const int track = ListArea().h - 2 * kBar, th = std::max(6, track * kRows / n);
+        return { up.x + 1, up.y + kBar + (track - th) * _top / (n - kRows), kBar - 2, th };
+    }
+    void MoveThumb(int y, int offset)
+    {
+        const int n = static_cast<int>(_list.size()), maxTop = n - kRows;
+        if (maxTop <= 0)
+            return;
+        const Rect a = ListArea(), t = Thumb();
+        const int travel = a.h - 2 * kBar - t.h;
+        const int at = std::clamp(y - offset, a.y + kBar, a.y + kBar + travel);
+        _top = static_cast<int>(std::lround(static_cast<double>(at - a.y - kBar) * maxTop / travel));
+    }
+    void MoveSelection(int step)
+    {
+        const int n = static_cast<int>(_list.size());
+        if (n == 0)
+            return;
+        Choose(std::clamp(_sel + step, 0, n - 1));
+        if (_sel < _top)
+            _top = _sel;
+        else if (_sel >= _top + kRows)
+            _top = _sel - kRows + 1;
+    }
     void Choose(int i)
     {
         _sel = i;
@@ -946,7 +995,7 @@ public:
         }
         for (int k = 0; k < 10; ++k)
             g.DrawTile(9, 88 + 16 * k, 88);
-        g.DrawTile(0xC2, 88 + (_start / 4) / 6 * 16, 88);
+        g.DrawTile(0xC2, Thumb().x, Thumb().y);
         Rect sel{};
         if (_tool >= 0x340 && _tool <= 0x34F)
         {
@@ -1049,6 +1098,14 @@ public:
             _start = std::max(0, _start - 4);
         if (Rect{ 249, 89, 15, 14 }.Contains(x, y))
             _start = std::min(228, _start + 4);
+        if (Rect{ 88, 88, 160, 16 }.Contains(x, y))
+        {
+            // a click on the track jumps the thumb there; a press on the thumb keeps the pointer's place in it
+            if (!Thumb().Contains(x, y))
+                MoveThumb(x, 0);
+            _barDragDX = x - Thumb().x;
+            _barDrag = true;
+        }
         // water drop / thermometer: two toggle buttons, at most one on, that show numbers over the crop icons and the
         // timeline
         if (Rect{ 82, 13, 17, 23 }.Contains(x, y))
@@ -1100,12 +1157,62 @@ public:
         else if (_tool >= 0x390 && _tool <= 0x393)
             sim.StampOperation(_field, row, _tool);
     }
+    bool Drag(int x, int, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        MoveThumb(x, _barDragDX);
+        return true;
+    }
+    bool Release(int, int, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        _barDrag = false;
+        return true;
+    }
+    bool Wheel(int dy) override
+    {
+        // the timeline is horizontal: Shift turns the vertical wheel into horizontal scrolling
+        if (!(SDL_GetModState() & KMOD_SHIFT))
+            return false;
+        _start = std::clamp(_start - 4 * dy, 0, 228);
+        return true;
+    }
+    bool KeyDown(SDL_Keycode k, UiContext&) override
+    {
+        if (k == SDLK_HOME)
+            _start = 0;
+        else if (k == SDLK_END)
+            _start = 228;
+        else if (k == SDLK_PAGEUP)
+            _start = std::max(0, _start - 12); // the 12 week cells the window shows
+        else if (k == SDLK_PAGEDOWN)
+            _start = std::min(228, _start + 12);
+        else if (k == SDLK_LEFT)
+            _start = std::max(0, _start - 4);
+        else if (k == SDLK_RIGHT)
+            _start = std::min(228, _start + 4);
+        else
+            return false;
+        return true;
+    }
 
 private:
     static constexpr int kToolCode[6] = { 0x1B8, 0xC6, 0x393, 0x392, 0x391, 0x390 };
     static constexpr int kToolPicture[6] = { 30, 29, 23, 16, 20, 21 }; // the Tool box sign of each tool cell
     static Rect CropCell(int c) { return { 104 + (c % 8) * 16, 8 + (c / 8) * 16, 16, 16 }; }
     static Rect ToolCell(int i) { return { 24 + (i % 2) * 16, 64 + (i / 2) * 16, 16, 16 }; }
+    Rect Thumb() const
+    {
+        const int start = std::clamp(_start, 0, 228);
+        return { 88 + static_cast<int>(std::lround(144.0 * start / 228)), 88, 16, 16 };
+    }
+    void MoveThumb(int x, int offset)
+    {
+        const int left = std::clamp(x - offset, 88, 232);
+        _start = std::clamp(static_cast<int>(std::lround(static_cast<double>(left - 88) * 57 / 144)), 0, 57) * 4;
+    }
     // text on a light grey strip n characters wide
     void LabelText(Gfx& g, int tx, int ty, const std::string& s, int n) const
     {
@@ -1114,6 +1221,8 @@ private:
     }
     int _field;
     int _start = -1;
+    bool _barDrag = false;
+    int _barDragDX = 0;
     int _tool = 0x340; // corn is chosen when the window opens
     bool _cut = false;
     bool _waterView = false, _heatView = false; // the water drop / thermometer toggles
@@ -1395,9 +1504,8 @@ public:
         _top = std::clamp(_top, 0, std::max(0, static_cast<int>(_list.size()) - kRows));
         {
             // the list's scroll thumb on the track between the arrows (also shown, at the top, when the list is empty)
-            const int n = static_cast<int>(_list.size()), span = 176 - 112 - 14;
-            const int ty = 112 + (n > kRows ? span * _top / (n - kRows) : 0);
-            RaisedBox(g, 16, ty, 16, 16);
+            const Rect t = Thumb();
+            RaisedBox(g, t.x, t.y, t.w, t.h);
         }
         if (_list.empty())
         {
@@ -1465,6 +1573,14 @@ public:
             _pressed |= 1 << 3;
         if (Rect{ 16, 176, 16, 16 }.Contains(x, y))
             _pressed |= 1 << 4;
+        if (n > kRows && Rect{ 16, 112, 16, 64 }.Contains(x, y))
+        {
+            // a click on the track jumps the thumb there; a press on the thumb keeps the pointer's place in it
+            if (!Thumb().Contains(x, y))
+                MoveThumb(y, 0);
+            _barDragDY = y - Thumb().y;
+            _barDrag = true;
+        }
         if (Rect{ 40, 96, 136, 96 }.Contains(x, y))
             _sel = std::min(_top + (y - 96) / 32, std::max(0, static_cast<int>(_list.size()) - 1));
         if (Rect{ 89, 217, 38, 22 }.Contains(x, y) && _sel < static_cast<int>(_list.size()))
@@ -1474,23 +1590,45 @@ public:
             ctx.sound = r.sound;
         }
     }
+    bool Drag(int, int y, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        MoveThumb(y, _barDragDY);
+        return true;
+    }
+    bool Release(int, int, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        _barDrag = false;
+        return true;
+    }
+    bool Wheel(int dy) override
+    {
+        _top = std::clamp(_top - dy, 0, std::max(0, static_cast<int>(_list.size()) - kRows));
+        return true;
+    }
 
-    // the engine's keys: Up / Down move the chosen row (the list scrolls with it), Left / Right change the category
+    // the engine's keys: Up / Down, Page Up / Page Down and Home / End move the chosen row (the list scrolls with
+    // it), Left / Right change the category
     bool KeyDown(SDL_Keycode k, UiContext&) override
     {
         const int n = static_cast<int>(_list.size());
-        if ((k == SDLK_UP || k == SDLK_DOWN) && n > 0)
-        {
-            _sel = std::clamp(_sel + (k == SDLK_DOWN ? 1 : -1), 0, n - 1);
-            _top = std::clamp(_top, _sel - kRows + 1, _sel);
-        }
-        else if (k == SDLK_LEFT || k == SDLK_RIGHT)
+        if (k == SDLK_LEFT || k == SDLK_RIGHT)
         {
             _cat = (_cat + (k == SDLK_RIGHT ? 1 : 2)) % 3;
             _sel = _top = 0;
+            return true;
         }
-        else if (k != SDLK_UP && k != SDLK_DOWN)
+        if (k != SDLK_UP && k != SDLK_DOWN && k != SDLK_PAGEUP && k != SDLK_PAGEDOWN && k != SDLK_HOME && k != SDLK_END)
             return false;
+        if (n > 0)
+        {
+            const int step = k == SDLK_UP ? -1 : k == SDLK_DOWN ? 1 : k == SDLK_PAGEUP ? -kRows : k == SDLK_PAGEDOWN ? kRows : k == SDLK_HOME ? -n : n;
+            _sel = std::clamp(_sel + step, 0, n - 1);
+            _top = std::clamp(_top, _sel - kRows + 1, _sel);
+        }
         return true;
     }
 
@@ -1499,13 +1637,28 @@ private:
     static inline int _cat = 0; // the chosen category is kept while the program runs (the original reopens on it)
     int _pressed = 0; // categories and arrows pressed in this opening (bits; a new opening starts clean, seen live)
     int _sel = 0, _top = 0;
+    bool _barDrag = false;
+    int _barDragDY = 0;
     std::vector<SaleItem> _list;
+    Rect Thumb() const
+    {
+        const int n = static_cast<int>(_list.size()), span = 176 - 112 - 14;
+        return { 16, 112 + (n > kRows ? span * _top / (n - kRows) : 0), 16, 16 };
+    }
+    void MoveThumb(int y, int offset)
+    {
+        const int n = static_cast<int>(_list.size()), maxTop = n - kRows, span = 176 - 112 - 14;
+        if (maxTop <= 0)
+            return;
+        const int at = std::clamp(y - offset, 112, 112 + span);
+        _top = static_cast<int>(std::lround(static_cast<double>(at - 112) * maxTop / span));
+    }
 };
 
 // ---------------------------------------------------------------- SAVE / LOAD GAME
 // Saves go to the settings folder (never into the SimFarm folder); both folders' saves are listed.
-// As in the original: 16 rows, the selection drives the scroll thumb and the view, the selected file's name
-// fills the name field, and typing overwrites the name from the cursor cell.
+// As in the original: 16 rows, the selected file's name fills the name field, and typing overwrites the name from
+// the cursor cell. The scroll bar scrolls the list only; the up / down arrows move the selection.
 class FileWindow : public Window
 {
 public:
@@ -1522,6 +1675,7 @@ public:
         for (int k = 0; k < static_cast<int>(_name.size()); ++k)
             g.Text(24 + 8 * k, 24, _name.substr(k, 1), k == _cursor ? kWhite : kBlack);
         const int n = static_cast<int>(_files.size());
+        _top = std::clamp(_top, 0, std::max(0, n - kRows));
         for (int r = 0; r < kRows && _top + r < n; ++r)
         {
             const int y = 56 + 8 * r;
@@ -1530,8 +1684,9 @@ public:
                 g.Fill(24, y, 96, 8, kRed);
             g.Text(24, y, _files[_top + r].first, sel ? kWhite : kBlack);
         }
-        // the thumb shows the selection's place in the whole list
-        RaisedBox(g, 128, 72 + (n > 1 && _sel > 0 ? 80 * _sel / (n - 1) : 0), 16, 16);
+        // the thumb shows the list's place in the whole set of saves
+        const Rect t = Thumb();
+        RaisedBox(g, t.x, t.y, t.w, t.h);
         // an arrow pressed once keeps a grey bottom-left corner (as the released category buttons)
         for (int k = 0; k < 2; ++k)
             if (_pressed[k])
@@ -1559,8 +1714,14 @@ public:
             if (_sel + 1 < n)
                 Select(_sel + 1);
         }
-        else if (Rect{ 128, 72, 16, 96 }.Contains(x, y) && n > 0)
-            Select(std::min(80, y - 72) * (n - 1) / 80); // the thumb jumps to the click
+        else if (Rect{ 128, 72, 16, 96 }.Contains(x, y) && n > kRows)
+        {
+            // a click on the track jumps the thumb there; a press on the thumb keeps the pointer's place in it
+            if (!Thumb().Contains(x, y))
+                MoveThumb(y, 0);
+            _barDragDY = y - Thumb().y;
+            _barDrag = true;
+        }
         else if (Rect{ 24, 56, 96, 8 * kRows }.Contains(x, y) && _top + (y - 56) / 8 < n)
             Select(_top + (y - 56) / 8);
         else if (Rect{ 144, 24, 48, 24 }.Contains(x, y))
@@ -1579,6 +1740,25 @@ public:
                 _cursor = static_cast<int>(_name.size());
             }
         }
+    }
+    bool Drag(int, int y, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        MoveThumb(y, _barDragDY);
+        return true;
+    }
+    bool Release(int, int, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        _barDrag = false;
+        return true;
+    }
+    bool Wheel(int dy) override
+    {
+        _top = std::clamp(_top - dy, 0, std::max(0, static_cast<int>(_files.size()) - kRows));
+        return true;
     }
 
     bool KeyDown(SDL_Keycode k, UiContext& ctx) override
@@ -1617,6 +1797,20 @@ public:
 
 private:
     static constexpr int kRows = 16;
+    Rect Thumb() const
+    {
+        const int n = static_cast<int>(_files.size());
+        const int maxTop = std::max(0, n - kRows);
+        return { 128, 72 + (maxTop > 0 ? 80 * std::clamp(_top, 0, maxTop) / maxTop : 0), 16, 16 };
+    }
+    void MoveThumb(int y, int offset)
+    {
+        const int n = static_cast<int>(_files.size()), maxTop = n - kRows;
+        if (maxTop <= 0)
+            return;
+        const int at = std::clamp(y - offset, 72, 152);
+        _top = static_cast<int>(std::lround(static_cast<double>(at - 72) * maxTop / 80));
+    }
     void Select(int i)
     {
         _sel = i;
@@ -1683,6 +1877,8 @@ private:
     std::vector<std::pair<std::string, std::string>> _files; // display name, path
     int _sel = -1, _top = 0, _cursor = 0;
     bool _pressed[2] = { false, false }; // up, down arrow
+    bool _barDrag = false;
+    int _barDragDY = 0;
 };
 
 // ---------------------------------------------------------------- FARM EXPERT (help cards)
@@ -1897,14 +2093,15 @@ public:
             g.Text(160, y, _files[_top + i].second, sel ? kWhite : kBlack);
         }
         // the scroll thumb on the track between the arrows
-        const int n = static_cast<int>(_files.size());
-        RaisedBox(g, 288, 64 + (n > kRows ? 80 * _top / (n - kRows) : 0), 16, 16);
+        const Rect t = Thumb();
+        RaisedBox(g, t.x, t.y, t.w, t.h);
         if (!_note.empty())
             g.Text(16, 190, _note.substr(0, 20), kRed);
     }
 
     void Click(int x, int y, UiContext& ctx) override
     {
+        const int n = static_cast<int>(_files.size());
         for (int c = 0; c < 16; ++c)
             if (Slot(c).Contains(x, y))
                 _slot = c;
@@ -1918,6 +2115,14 @@ public:
             _top = std::max(0, _top - 1);
         if (Rect{ 288, 160, 16, 16 }.Contains(x, y))
             _top++;
+        if (n > kRows && Rect{ 288, 64, 16, 96 }.Contains(x, y))
+        {
+            // a click on the track jumps the thumb there; a press on the thumb keeps the pointer's place in it
+            if (!Thumb().Contains(x, y))
+                MoveThumb(y, 0);
+            _barDragDY = y - Thumb().y;
+            _barDrag = true;
+        }
         if (Rect{ 185, 185, 62, 22 }.Contains(x, y) && _file >= 0)
         {
             std::string why;
@@ -1926,27 +2131,58 @@ public:
                 _note = why;
         }
     }
+    bool Drag(int, int y, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        MoveThumb(y, _barDragDY);
+        return true;
+    }
+    bool Release(int, int, UiContext&) override
+    {
+        if (!_barDrag)
+            return false;
+        _barDrag = false;
+        return true;
+    }
 
-    // the engine's keys (the original takes no arrow keys here): Up / Down move through the crop files, Left / Right
-    // through the 16 slots
+    // the engine's keys (the original takes no arrow keys here): Up / Down, Page Up / Page Down and Home / End move
+    // through the crop files, Left / Right through the 16 slots
     bool KeyDown(SDL_Keycode k, UiContext&) override
     {
         const int n = static_cast<int>(_files.size());
-        if ((k == SDLK_UP || k == SDLK_DOWN) && n > 0)
+        if (k == SDLK_LEFT || k == SDLK_RIGHT)
         {
-            _file = std::clamp((_file < 0 ? 0 : _file) + (k == SDLK_DOWN ? 1 : -1), 0, n - 1);
+            _slot = (_slot + (k == SDLK_RIGHT ? 1 : 15)) % 16;
+            return true;
+        }
+        if (k != SDLK_UP && k != SDLK_DOWN && k != SDLK_PAGEUP && k != SDLK_PAGEDOWN && k != SDLK_HOME && k != SDLK_END)
+            return false;
+        if (n > 0)
+        {
+            const int step = k == SDLK_UP ? -1 : k == SDLK_DOWN ? 1 : k == SDLK_PAGEUP ? -kRows : k == SDLK_PAGEDOWN ? kRows : k == SDLK_HOME ? -n : n;
+            _file = std::clamp((_file < 0 ? 0 : _file) + step, 0, n - 1);
             _top = std::clamp(_top, _file - kRows + 1, _file);
         }
-        else if (k == SDLK_LEFT || k == SDLK_RIGHT)
-            _slot = (_slot + (k == SDLK_RIGHT ? 1 : 15)) % 16;
-        else if (k != SDLK_UP && k != SDLK_DOWN)
-            return false;
         return true;
     }
 
 private:
     static constexpr int kRows = 16;
     static Rect Slot(int c) { return { 16 + (c % 4) * 32, 48 + (c / 4) * 32, 32, 32 }; }
+    Rect Thumb() const
+    {
+        const int n = static_cast<int>(_files.size());
+        return { 288, 64 + (n > kRows ? 80 * _top / (n - kRows) : 0), 16, 16 };
+    }
+    void MoveThumb(int y, int offset)
+    {
+        const int n = static_cast<int>(_files.size()), maxTop = n - kRows;
+        if (maxTop <= 0)
+            return;
+        const int at = std::clamp(y - offset, 64, 144);
+        _top = static_cast<int>(std::lround(static_cast<double>(at - 64) * maxTop / 80));
+    }
     void Scan(UiContext& ctx)
     {
         // every .CRP file of the crops folder, in file-name order, shown by the crop's own name; the first is chosen
@@ -1968,6 +2204,8 @@ private:
         _file = _files.empty() ? -1 : 0;
     }
     int _slot = 0, _file = -1, _top = 0;
+    bool _barDrag = false;
+    int _barDragDY = 0;
     std::vector<std::pair<std::string, std::string>> _files; // file, crop name
     std::string _note;
 };
@@ -2104,7 +2342,7 @@ private:
     static constexpr std::pair<const char*, const char*> kEntries[] = {
         { N_("Mouse"), N_("Menus, toolbar and windows. The tools on the left work on the map; drag to paint roads, fences and ditches.") },
         { N_("Right button"), N_("On a building: show what is stored inside. Elsewhere: drop the chosen tool.") },
-        { N_("Scroll"), N_("Right or middle drag, arrow keys or WASD, the scroll bars, or the map edges (check box under -).") },
+        { N_("Scroll"), N_("Right or middle drag, arrow keys or WASD, page up/down keys, home and end keys, the scroll bars, or the map edges (check box under -).") },
         { N_("Zoom"), N_("Mouse wheel or the + and - buttons.") },
         { N_("Speed"), N_("1 Slow, 2 Normal, 3 Fast, 4 Ultra, 0 Pause. Space pauses and resumes.") },
         { N_("Save, load"), N_("F5 quick save, F9 quick load.") },

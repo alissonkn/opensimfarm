@@ -90,7 +90,8 @@ public:
         if (_windows.empty())
             return false;
         const int k = _windows.back()->kind;
-        return k == kWinBuy || k == kWinSell || k == kWinSave || k == kWinLoad || k == kWinCrop || k == kWinFunds || k == kWinBank || k == kWinMarket;
+    return k == kWinBuy || k == kWinSell || k == kWinSave || k == kWinLoad || k == kWinCrop || k == kWinFunds || k == kWinBank ||
+           k == kWinField || k == kWinMarket;
     }
     // the left edge of the forecast box in the toolbar: the picture's place (304) in a 640 window, else as far right as
     // leaves room for the weather summary before the date / funds part
@@ -258,6 +259,7 @@ private:
     void DrawTitleBar(int x, int y, int w, const std::string& title, bool active, bool closeBox = true);
     void DrawStatus();
     bool FrameClick(int x, int y);       // the EDIT window's scroll arrows and bars
+    void ScrollbarDrag(int x, int y);    // a held scroll thumb follows the pointer
     int PopupCount() const { return _popup == 1 ? static_cast<int>(_plantList.size()) : _popup == 2 ? 4 : 0; }
     void DrawPalette();
     void IconBevel(int x, int y, bool pressed, int w = 24);
@@ -286,6 +288,8 @@ private:
     void DrawZoomButtons();
     int _arrowDX = 0, _arrowDY = 0;   // a scroll arrow held down
     Uint32 _arrowNext = 0;
+    int _scrollDrag = 0;                      // the held scroll bar's thumb: 0 none, 1 vertical, 2 horizontal
+    int _scrollDragDX = 0, _scrollDragDY = 0; // pointer offset in the held thumb
     void DrawEventBox();
     void EventTimeout();
     void YearEvaluation();

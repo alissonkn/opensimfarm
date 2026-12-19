@@ -2529,8 +2529,8 @@ msgid "Scroll"
 msgstr "Desplazar"
 
 #: src/ui/Windows.cpp
-msgid "Right or middle drag, arrow keys or WASD, the scroll bars, or the map edges (check box under -)."
-msgstr "Arrastrar con el botón derecho o central, flechas o WASD, las barras de desplazamiento o los bordes del mapa (casilla bajo -)."
+msgid "Right or middle drag, arrow keys or WASD, page up/down keys, home and end keys, the scroll bars, or the map edges (check box under -)."
+msgstr "Arrastrar con el botón derecho o central, flechas o WASD, las teclas re pág/av pág, inicio y fin, las barras de desplazamiento o los bordes del mapa (casilla bajo -)."
 
 #: src/ui/Windows.cpp
 msgid "Zoom"

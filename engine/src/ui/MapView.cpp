@@ -317,6 +317,22 @@ void MapView::Update(float dt)
     ClampCamera();
 }
 
+void MapView::ScrollPage(SDL_Keycode k)
+{
+    const float page = _viewH / _zoom;
+    if (k == SDLK_PAGEUP)
+        _camY -= page;
+    else if (k == SDLK_PAGEDOWN)
+        _camY += page;
+    else if (k == SDLK_HOME)
+        _camY = 0;
+    else if (k == SDLK_END)
+        _camY = MapSize() * 16.0f;
+    else
+        return;
+    ClampCamera();
+}
+
 void MapView::Draw(SDL_Renderer* renderer, int width, int height)
 {
     // the caller sets a viewport for the map area; width / height are its size
