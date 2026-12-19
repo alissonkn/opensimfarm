@@ -3733,7 +3733,7 @@ int main(int argc, char** argv)
     int uiScale = 1;
     SDL_Texture* frameTex = nullptr; // the offscreen frame for a window too small for the chosen scale
     int frameW = 0, frameH = 0;
-    SDL_DisplayMode desktop;
+    SDL_DisplayMode desktop{};
     if (SDL_GetDesktopDisplayMode(0, &desktop) == 0)
         while (640 * (uiScale + 1) <= desktop.w * 9 / 10 && 480 * (uiScale + 1) <= desktop.h * 9 / 10)
             uiScale++;
@@ -3753,13 +3753,34 @@ int main(int argc, char** argv)
         // hold the 400 interface rows at 1.8x), or below what the screen holds when it is smaller than that
         int minW = 1280, minH = 720;
         SDL_Rect usable;
-        if (SDL_GetDisplayUsableBounds(0, &usable) == 0)
+        const bool haveUsable = SDL_GetDisplayUsableBounds(0, &usable) == 0;
+        int wt = 0, wl = 0, wb = 0, wr = 0;
+#ifndef __EMSCRIPTEN__
+        // SDL window sizes are the client area: the title bar and the side and bottom borders also need room
+        SDL_GetWindowBordersSize(window, &wt, &wl, &wb, &wr);
+#endif
+        if (haveUsable)
         {
-            minW = std::max(640, std::min(minW, usable.w));
-            minH = std::max(400, std::min(minH, usable.h - 32)); // room for the title bar
+            minW = std::max(640, std::min(minW, usable.w - wl - wr));
+            minH = std::max(400, std::min(minH, usable.h - wt - wb));
         }
 #ifndef __EMSCRIPTEN__
         SDL_SetWindowMinimumSize(window, minW, minH); // in the browser the page sizes the game (it scales to fit)
+        // SDL_WINDOWPOS_CENTERED above centred the size passed to SDL_CreateWindow. If the minimum is larger than
+        // that, the window grows from its old top-left corner and its right and bottom edges run off the screen.
+        // Give it the size it will really open with, then centre the whole window (frame included) in the usable
+        // display area, which also leaves the taskbar clear.
+        const int openedW = std::max(640 * uiScale + 4, minW), openedH = std::max(480 * uiScale + 2, minH);
+        SDL_SetWindowSize(window, openedW, openedH);
+        int fw = openedW, fh = openedH;
+        SDL_GetWindowSize(window, &fw, &fh);
+        SDL_Rect area = { 0, 0, desktop.w, desktop.h };
+        if (haveUsable)
+            area = usable;
+        // SDL_SetWindowPosition on Windows measures from the client area, so add the left/top frame to centre
+        // the whole window.
+        SDL_SetWindowPosition(window, area.x + std::max(0, (area.w - (fw + wl + wr)) / 2) + wl,
+                              area.y + std::max(0, (area.h - (fh + wt + wb)) / 2) + wt);
 #endif
         // the frame at the sides and bottom is a resize handle (a few pixels more at the bottom corners)
         SDL_SetWindowHitTest(
@@ -4198,6 +4219,32 @@ int main(int argc, char** argv)
 #ifdef __EMSCRIPTEN__
     std::string writtenSettings = settingsText();
     int settingsCheck = 0;
+#endif
+#ifdef __linux__
+    // SDL on X11 reports no window frame sizes while the window is created, and its first position is shifted by
+    // the frame offset it only learns after the window manager maps the window. By now the window is mapped:
+    // centre it again using the real frame. After the first call SDL_GetWindowPosition reports where the window
+    // really landed; the difference is SDL's offset, so the second call puts the client where it was intended.
+    if (window)
+    {
+        SDL_PumpEvents();
+        int dt = 0, dl = 0, db = 0, dr = 0, fw = 0, fh = 0;
+        SDL_GetWindowBordersSize(window, &dt, &dl, &db, &dr);
+        SDL_GetWindowSize(window, &fw, &fh);
+        if (dt + dl + db + dr > 0)
+        {
+            SDL_Rect area = { 0, 0, desktop.w, desktop.h };
+            if (SDL_GetDisplayUsableBounds(0, &area) != 0)
+                area = { 0, 0, desktop.w, desktop.h };
+            const int centreX = area.x + std::max(0, (area.w - (fw + dl + dr)) / 2) + dl;
+            const int centreY = area.y + std::max(0, (area.h - (fh + dt + db)) / 2) + dt;
+            SDL_SetWindowPosition(window, centreX, centreY);
+            int px = 0, py = 0;
+            SDL_GetWindowPosition(window, &px, &py);
+            if (px != centreX || py != centreY)
+                SDL_SetWindowPosition(window, centreX + (centreX - px), centreY + (centreY - py));
+        }
+    }
 #endif
     while (running)
     {
