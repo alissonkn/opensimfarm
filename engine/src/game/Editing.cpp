@@ -33,6 +33,14 @@ bool HasObject(const GameState& s, int x, int y) { return s.world.At(x, y).HasOb
 bool Owned(const GameState& s, int x, int y) { return s.PlotOwner(x / 8, y / 8) == 1; }
 // buildable land: ground or a road piece (ground family or road families)
 bool Buildable(int id) { return kGround.Has(id) || kDirt.Has(id) || kPaved.Has(id); }
+bool RoadTool(Tool tool) { return tool == Tool::PavedRoad || tool == Tool::DirtRoad; }
+// a road on a ditch or on water, or a ditch on a road (see ApplyTool)
+bool BecomesBridge(Tool tool, int id)
+{
+    if (RoadTool(tool))
+        return (id >= 87 && id <= 109) || (id >= 39 && id <= 69);
+    return tool == Tool::Ditch && (kPaved.Has(id) || kDirt.Has(id));
+}
 
 // which connection set a tile belongs to: 1 road, 2 fence, 3 ditch, 0 none
 int ConnectionSet(int id)
@@ -622,10 +630,7 @@ EditResult ApplyTool(GameState& s, Simulation& sim, Tool tool, int cx, int cy, i
     // A road on a ditch (tiles 87-109) or on water (39-69), or a ditch on a road, becomes a road bridge (tile 172,
     // whichever way it runs; the cell keeps its water flags) at the bridge price. The bridge keeps its picture; the
     // road and ditch pieces around it connect to it.
-    const bool roadTool = tool == Tool::PavedRoad || tool == Tool::DirtRoad;
-    if (!fits && !HasObject(s, cx, cy) &&
-        ((roadTool && ((id >= 87 && id <= 109) || (id >= 39 && id <= 69))) ||
-         (tool == Tool::Ditch && (kPaved.Has(id) || kDirt.Has(id)))))
+    if (!fits && !HasObject(s, cx, cy) && BecomesBridge(tool, id))
     {
         if (!sim.Spend(-1, kBridgeCost))
             return Refuse(Tr("Not enough money."));
@@ -677,6 +682,24 @@ EditResult ApplyTool(GameState& s, Simulation& sim, Tool tool, int cx, int cy, i
     }
     ReshapeAround(s, cx, cy);
     return { true, "", tool == Tool::Trees || tool == Tool::Hay || tool == Tool::Trough ? "plopitem.voc" : "ploptool.voc" };
+}
+
+TileOffer OfferOnTile(GameState& s, Tool tool, int x, int y)
+{
+    TileOffer offer;
+    offer.cost = GetToolInfo(tool).cost;
+    if (!s.world.In(x, y))
+        return offer;
+    const int id = Id(s, x, y);
+    // the cells ApplyTool refuses
+    const bool refused = (s.world.At(x, y).overlay & 0x4000) || HasObject(s, x, y) || (tool == Tool::Fence && !Owned(s, x, y));
+    // a bridge already there is named as one too, as a road's own tile keeps the road's name and price
+    offer.bridge = (kBridge.Has(id) && (RoadTool(tool) || tool == Tool::Ditch)) || (!refused && BecomesBridge(tool, id));
+    if (offer.bridge)
+        offer.cost = kBridgeCost;
+    else if (!refused && s.scalars["opt_autodoze"] && tool != Tool::Gate && tool != Tool::Valve && tool != Tool::Bulldoze && AutoDozable(id))
+        offer.bulldoze = GetToolInfo(Tool::Bulldoze).cost;
+    return offer;
 }
 
 bool FieldPositionOk(GameState& s, Simulation& sim, int x, int y, std::string& why) { return FieldClear(s, sim, x, y, why); }

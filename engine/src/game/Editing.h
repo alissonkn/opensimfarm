@@ -34,6 +34,16 @@ struct EditResult
 // Applies a tool to map cell (cx, cy). param = crop slot for Plant, spray job (6..9) for Spray.
 EditResult ApplyTool(GameState& s, Simulation& sim, Tool tool, int cx, int cy, int param = 0);
 
+// What one press of the tool on this tile would do, for the status row: the price of the piece, the AutoDoze charge that
+// comes on top (0 = nothing to clear), and whether the piece becomes a bridge (a road over water or a ditch, a ditch
+// across a road) or the tile already is one. Any other tile the tool cannot go on gives the tool's plain price.
+struct TileOffer
+{
+    int cost = 0, bulldoze = 0;
+    bool bridge = false;
+};
+TileOffer OfferOnTile(GameState& s, Tool tool, int x, int y);
+
 // Tile helpers shared with the simulation and the map view.
 int GroundTile(const GameState& s, int wetness, int cx, int cy);
 void ReshapeAround(GameState& s, int cx, int cy);

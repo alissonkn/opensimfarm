@@ -101,6 +101,7 @@ public:
     void SetMessagesOn(bool on) { _messagesOn = on; }
     bool ToolNamesOn() const { return _toolNames; }
     void SetToolNamesOn(bool on) { _toolNames = on; }
+    std::string StatusText();
     Rect OpenMenuBox() const { return _openMenu >= 0 ? MenuBox(_openMenu) : Rect{ 0, 0, 0, 0 }; } // the dropped-down menu
     Tool CurrentTool() const { return _tool; }
     Rect ZoomButtonBox(int k) const { return ZoomButton(k); }
@@ -145,7 +146,8 @@ public:
 
 private:
     bool HandleEventCore(const SDL_Event& e);
-    std::string StatusText();
+    std::string ToolCostText();        // the chosen tool with its cost on the status row's tile
+    bool StatusCell(int& cx, int& cy); // the farm tile the status row tells about: under the mouse, or a touch screen's marked one
     // ---- the phone layout (ui/PhoneUi.cpp)
     bool _phone = false;
     int _bs = 1;   // the bars: window pixels per bar pixel
@@ -362,6 +364,7 @@ private:
     // pointer is held at the screen edge, so the engine scrolls on as if it stayed there until it comes back
     int _parkedX = 0, _parkedY = 0;
     int _lastMx = -1, _lastMy = -1;
+    int _lastPx = -1, _lastPy = -1; // the same place in window pixels, as the map view counts
     int _popupWas = 0; // the list open when the last palette click came in
     int _toolParam = 0;
     int _popup = 0;

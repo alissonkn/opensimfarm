@@ -2930,6 +2930,90 @@ int MapWindowUiSelfTest()
         send(ui, SDL_MOUSEBUTTONUP, px, above);
         check(farmState.world.At(ax, ay).base != 15, "but right above that panel it is");
     }
+    {
+        GameState hoverState;
+        bareFarm(hoverState);
+        Simulation hoverSim(hoverState);
+        hoverSim.SetSpeed(Speed::Normal);
+        MapView hoverView;
+        hoverView.SetWorld(&hoverState.world);
+        GameUi ui(gfx);
+        ui.SetScreenSize(640, 480);
+        ui.SetContext(&hoverState, &hoverSim, &hoverView);
+        std::printf("-- the status row follows the hovered tile\n");
+        send(ui, SDL_MOUSEBUTTONDOWN, 12, 110); // Paved Road
+        send(ui, SDL_MOUSEBUTTONUP, 12, 110);
+        int bx = 0, by = 0, tx = 0, ty = 0;
+        const bool on = hoverView.CellAt(300, 250, bx, by) && hoverView.CellAt(400, 250, tx, ty) && bx != tx;
+        auto status = [&](int x, int y) {
+            send(ui, SDL_MOUSEMOTION, x, y);
+            return ui.StatusText();
+        };
+        const std::string plain = "Paved Road  Cost: 30";
+        check(on && status(300, 250) == plain, "bare ground shows the tool and its price");
+        hoverState.world.At(bx, by).base = 55; // water
+        hoverState.world.At(tx, ty).base = 131; // a tree
+        check(status(300, 250) == "Bridge  Cost: 40", "a road over water shows Bridge and the bridge's price");
+        check(status(400, 250) == plain, "a tree shows the plain price with AutoDoze off");
+        hoverState.scalars["opt_autodoze"] = 1;
+        check(status(400, 250) == "Paved Road  Cost: 30+25=55", "a tree adds the bulldozing with AutoDoze on");
+        check(status(300, 5) == plain, "off the farm the plain price comes back");
+        hoverState.world.At(bx, by).base = 172;
+        check(status(300, 250) == "Bridge  Cost: 40", "a bridge already there shows Bridge too");
+        bool named = true;
+        for (Tool tool : { Tool::PavedRoad, Tool::DirtRoad, Tool::Ditch, Tool::Fence, Tool::Trees, Tool::Bulldoze })
+            named = named && OfferOnTile(hoverState, tool, bx, by).bridge ==
+                                 (tool == Tool::PavedRoad || tool == Tool::DirtRoad || tool == Tool::Ditch);
+        check(named, "only the road and ditch tools name a bridge");
+        {
+            GameState touchState = hoverState;
+            touchState.scalars["opt_autodoze"] = 0;
+            touchState.world.At(bx, by).base = 55;
+            Simulation touchSim(touchState);
+            touchSim.SetSpeed(Speed::Normal);
+            GameUi touch(gfx);
+            touch.SetScreenSize(640, 480);
+            touch.SetTouchMode(true);
+            touch.SetContext(&touchState, &touchSim, &hoverView);
+            auto tap = [&](int x, int y) {
+                send(touch, SDL_MOUSEBUTTONDOWN, x, y);
+                send(touch, SDL_MOUSEBUTTONUP, x, y);
+                return touch.StatusText();
+            };
+            check(tap(12, 110) == plain, "touch: no marked tile shows the plain price");
+            check(tap(300, 250) == "Bridge  Cost: 40" && touchState.world.At(bx, by).base == 172,
+                  "touch: the marked tile is the bridge just built");
+            touchState.world.At(tx, ty).base = 15;
+            check(tap(400, 250) == plain, "touch: marking a road shows the road again");
+            const auto cash = touchState.cash;
+            check(tap(300, 250) == "Bridge  Cost: 40" && touchState.cash == cash,
+                  "touch: marking a bridge already there shows Bridge, for free");
+            touch.SetPhone(true);
+            check(touch.StatusText() == "Bridge  Cost: 40", "the phone layout's status row says the same");
+        }
+
+        // the shown price is what a press takes, for each tool on each kind of tile
+        bool same = true;
+        int built = 0, bridges = 0, cleared = 0;
+        for (Tool tool : { Tool::PavedRoad, Tool::DirtRoad, Tool::Fence, Tool::Ditch, Tool::Trees, Tool::Hay, Tool::Trough })
+            for (int tile : { 15, 55, 95, 131, 150, 161, 177, 535 }) // ground, water, a ditch, a tree, both roads, a fence, a rock
+                for (int doze : { 0, 1 })
+                {
+                    GameState paid = hoverState;
+                    paid.scalars["opt_autodoze"] = doze;
+                    paid.world.At(bx, by).base = static_cast<uint16_t>(tile);
+                    Simulation paidSim(paid);
+                    const TileOffer offer = OfferOnTile(paid, tool, bx, by);
+                    const auto before = paid.cash;
+                    if (!ApplyTool(paid, paidSim, tool, bx, by).ok)
+                        continue;
+                    same = same && before - paid.cash == offer.cost + offer.bulldoze;
+                    ++built;
+                    bridges += offer.bridge;
+                    cleared += offer.bulldoze > 0;
+                }
+        check(same && built > 0 && bridges > 0 && cleared > 0, "the shown price is what the tool charges on that tile");
+    }
     return failures ? 1 : 0;
 }
 

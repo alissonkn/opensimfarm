@@ -1536,6 +1536,10 @@ msgid "Place {0}  Price: {1}"
 msgstr "Colocar {0}  Precio: {1}"
 
 #: src/ui/GameUi.cpp
+msgid "Bridge"
+msgstr "Puente"
+
+#: src/ui/GameUi.cpp
 msgid "{0}  Cost: {1}"
 msgstr "{0}  Coste: {1}"
 

@@ -722,6 +722,32 @@ void GameUi::MoveHistoryThumb(int y, int offset)
     _historyTop = static_cast<int>(std::lround(static_cast<double>(at - track.y) * maxTop / travel));
 }
 
+bool GameUi::StatusCell(int& cx, int& cy)
+{
+    if (TouchUi())
+    {
+        // a finger has no hover: the marked tile the arrows go on from
+        cx = _buildX;
+        cy = _buildY;
+        return _buildActive;
+    }
+    return _ctx.view && _openMenu < 0 && !_drag && OverMap(_lastMx, _lastMy) && !WindowAt(_lastMx, _lastMy) &&
+           !MapControlAt(_lastMx, _lastMy) && _ctx.view->CellAt(_lastPx, _lastPy, cx, cy);
+}
+
+std::string GameUi::ToolCostText()
+{
+    int cx, cy;
+    if (!StatusCell(cx, cy))
+        cx = cy = -1; // off the farm: the plain price
+    const TileOffer offer = OfferOnTile(*_ctx.state, _tool, cx, cy);
+    const char* name = offer.bridge ? Tr("Bridge") : Tr(GetToolInfo(_tool).name);
+    std::string cost = std::to_string(offer.cost);
+    if (offer.bulldoze)
+        cost += "+" + std::to_string(offer.bulldoze) + "=" + std::to_string(offer.cost + offer.bulldoze);
+    return TrF("{0}  Cost: {1}", name, cost);
+}
+
 // the status row's text: the flight, a recent message, the pause notice or the chosen tool's help
 std::string GameUi::StatusText()
 {
@@ -747,7 +773,7 @@ std::string GameUi::StatusText()
                : _tool == Tool::Examine ? std::string(Tr("Examine: click a field or an object"))
                : _tool == Tool::Move ? std::string(_moveKind ? Tr("Move: click the new place") : Tr("Move: choose a machine, a barrel or a stored thing"))
                : _tool == Tool::Place ? TrF("Place {0}  Price: {1}", ShopName(*_ctx.state, _toolParam), ShopPrice(*_ctx.state, _toolParam))
-               : info.cost ? TrF("{0}  Cost: {1}", Tr(info.name), info.cost)
+               : info.cost ? ToolCostText()
                            : TrF("{0}: not available yet", Tr(info.name));
     }
     return text;
@@ -2695,6 +2721,8 @@ bool GameUi::HandleEventCore(const SDL_Event& e)
     // where the pointer leaves the window (AutoScroll's held edge, see AutoScroll)
     if (e.type == SDL_MOUSEMOTION)
     {
+        _lastPx = e.motion.x;
+        _lastPy = e.motion.y;
         _lastMx = e.motion.x / s;
         _lastMy = e.motion.y / s;
     }
