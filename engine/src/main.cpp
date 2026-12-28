@@ -1233,7 +1233,7 @@ static int ToolsTest(const std::string& gameDir, const std::string& farm)
         // road bridges (seen live 2026-11-10, user report "bridges are not working"): a road laid on a ditch or on water
         // becomes the road bridge 172 for 40 (the same picture whichever way it runs, the water flags kept), a ditch dug
         // across a road too; the road and ditch pieces around it connect to it; a paved road on a dirt road is refused
-        GameState t = s;
+        GameState t = before; // the empty plot is still free there, whatever the weeks since have done to the farm
         Simulation tsim(t);
         int bx = -1, by = -1;
         auto freeGround = [&](int x, int y) {
@@ -1254,7 +1254,8 @@ static int ToolsTest(const std::string& gameDir, const std::string& farm)
                     by = y;
                 }
             }
-        if (bx >= 0) // (a farm with no free 5 x 5 block of ground is skipped)
+        expect(bx >= 0, "found a free 5 x 5 block of ground for the bridges");
+        if (bx >= 0)
         {
             auto tile = [&](int x, int y) { return t.world.At(x, y).BaseTile(); };
             for (int dx = -1; dx <= 1; ++dx)
@@ -1797,7 +1798,7 @@ static int ToolsTest(const std::string& gameDir, const std::string& farm)
                 for (int dy = 0; dy < 8 && shedY < 0; ++dy)
                 {
                     int cx = bx + dx, cy = by + dy;
-                    if (cx < tv.world.size && cy < tv.world.size && !tv.world.At(cx, cy).HasObject() &&
+                    if (tv.world.In(cx, cy) && !tv.world.At(cx, cy).HasObject() &&
                         tv.world.At(cx, cy).BaseTile() >= 15 && tv.world.At(cx, cy).BaseTile() <= 30 &&
                         tv.PlotOwner(cx / 8, cy / 8) == 1)
                         { shedX = cx; shedY = cy; }
