@@ -6,6 +6,7 @@
 #include "ui/Windows.h"
 #include "ui/GameUi.h"
 #include "ui/ModernFont.h"
+#include "ui/PictureText.h"
 #include "core/Lang.h"
 #include "audio/Sound.h"
 
@@ -2352,8 +2353,9 @@ public:
     // a plain panel with one entry per control, the description wrapped beside its name and a gap between entries
     // (user finding F32: the text ran over the picture's edges and was hard to read); a longer translation makes the
     // window taller, up to the screen
-    HelpWindow() : Window(kWinHelp, N_("HOW TO PLAY"), "", 560, 328) { h = std::clamp(Layout(nullptr), 328, 416); }
+    HelpWindow() : Window(kWinHelp, N_("HOW TO PLAY"), "", 560, 328) { UpdateLayout(); }
     Rect CloseButton() const override { return { 0, 0, 560, h }; }
+    void UpdateLayout() override { h = std::clamp(Layout(nullptr), 328, 416); }
 
     void DrawContent(Gfx& g, UiContext&) override
     {
@@ -2383,35 +2385,27 @@ private:
     // draws the entries (g set) and returns the height they take
     static int Layout(Gfx* g)
     {
-        constexpr int kKeyX = 12, kTextX = 116, kChars = (560 - kTextX - 12) / 8;
+        constexpr int kKeyX = 12, kTextX = 116, kKeyRoom = kTextX - kKeyX - 8;
         int y = 10;
         for (const auto& [key, text] : kEntries)
         {
-            if (g)
-                g->TextFit(kKeyX, y, kTextX - kKeyX - 4, Tr(key), kBlue);
-            // words onto lines of kChars characters
-            std::string line, word;
-            const std::string t = std::string(Tr(text)) + " ";
-            for (char ch : t)
+            int keyY = y, textY = y;
+            // a name a little too long is drawn with its letters closer; only one too long for that is wrapped
+            const std::string name = Tr(key);
+            const bool fits = Gfx::FitWidth(name, kKeyRoom, 1) <= kKeyRoom;
+            for (const std::string& line : fits ? std::vector<std::string>{ name } : WrapWords(name, kKeyRoom))
             {
-                if (ch != ' ')
-                {
-                    word += ch;
-                    continue;
-                }
-                if (!line.empty() && line.size() + 1 + word.size() > static_cast<size_t>(kChars))
-                {
-                    if (g)
-                        g->Text(kTextX, y, line, kBlack);
-                    y += 10;
-                    line.clear();
-                }
-                line += (line.empty() ? "" : " ") + word;
-                word.clear();
+                if (g)
+                    g->TextFit(kKeyX, keyY, kKeyRoom, line, kBlue); // (a single word can still be too long)
+                keyY += 10;
             }
-            if (!line.empty() && g)
-                g->Text(kTextX, y, line, kBlack);
-            y += 15; // a gap between entries (all fit in the window, user finding: the Help text ran over)
+            for (const std::string& line : WrapWords(Tr(text), 560 - kTextX - 12))
+            {
+                if (g)
+                    g->Text(kTextX, textY, line, kBlack);
+                textY += 10;
+            }
+            y = std::max(keyY, textY) + 5; // a gap between entries (all fit in the window, user finding: the Help text ran over)
         }
         return y - 5;
     }
@@ -2771,6 +2765,30 @@ int MapWindowUiSelfTest()
     MapView view;
     view.SetWorld(&state.world);
     Gfx gfx;
+    {
+        GameUi ui(gfx);
+        ui.SetScreenSize(640, 480);
+        ui.SetContext(&state, nullptr, &view);
+        std::printf("-- an open HELP window follows the language\n");
+        bool clicked = false;
+        ui.onSound = [&](const std::string& name) { clicked = name == "click.voc"; };
+        ui.OpenWindow(kWinHelp);
+        auto reaches = [&](int y) { // a press on the window closes it with a click
+            clicked = false;
+            send(ui, SDL_MOUSEBUTTONDOWN, 300, y);
+            send(ui, SDL_MOUSEBUTTONUP, 300, y);
+            return clicked;
+        };
+        auto language = [&](const char* code) {
+            SetLanguage(code);
+            ui.LanguageChanged();
+        };
+        check(reaches(390) && !reaches(420), "it is as tall as its English text needs");
+        language("es_ES");
+        check(reaches(420), "it grows with the longer Spanish text");
+        language("en");
+        check(reaches(390) && !reaches(420), "and shrinks again in English");
+    }
     {
         GameUi ui(gfx);
         ui.SetScreenSize(640, 480);

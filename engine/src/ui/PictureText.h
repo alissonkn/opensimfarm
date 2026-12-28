@@ -24,4 +24,7 @@ struct PictureTextInfo
 };
 std::vector<PictureTextInfo> PictureTexts();
 
+// the words of a text in lines of at most room pixels
+std::vector<std::string> WrapWords(const std::string& s, int room);
+
 } // namespace osf

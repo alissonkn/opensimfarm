@@ -140,8 +140,13 @@ public:
     std::string RadioSong(const std::string& gameSong); // what to play now; also moves on after a picked song ends
     bool RadioManual() const { return _radioManual; }
     bool RadioLoops() const { return _radioLoops; } // the song RadioSong gave loops (the game's choice with no engine song to take turns)
-    // the language was changed (the menus are laid out again for the new words)
-    void LanguageChanged() { BuildMenus(); }
+    // the language was changed (the menus and the open windows are laid out again for the new words)
+    void LanguageChanged()
+    {
+        BuildMenus();
+        for (auto& w : _windows)
+            w->UpdateLayout();
+    }
 
 private:
     bool HandleEventCore(const SDL_Event& e);

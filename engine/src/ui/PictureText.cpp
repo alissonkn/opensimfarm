@@ -168,28 +168,6 @@ std::vector<std::string> Split(const std::string& s)
     return out;
 }
 
-// the words of a text in lines of at most room pixels
-std::vector<std::string> WrapWords(const std::string& s, int room)
-{
-    std::vector<std::string> out;
-    std::istringstream in(s);
-    std::string word, line;
-    while (in >> word)
-    {
-        const std::string next = line.empty() ? word : line + " " + word;
-        if (!line.empty() && Gfx::TextWidth(next) > room)
-        {
-            out.push_back(line);
-            line = word;
-        }
-        else
-            line = next;
-    }
-    if (!line.empty())
-        out.push_back(line);
-    return out;
-}
-
 void Background(Gfx& g, const PictureLabel& l, int dx, int dy, int h)
 {
     if (l.bg >= 0)
@@ -213,6 +191,27 @@ void Background(Gfx& g, const PictureLabel& l, int dx, int dy, int h)
 }
 
 } // namespace
+
+std::vector<std::string> WrapWords(const std::string& s, int room)
+{
+    std::vector<std::string> out;
+    std::istringstream in(s);
+    std::string word, line;
+    while (in >> word)
+    {
+        const std::string next = line.empty() ? word : line + " " + word;
+        if (!line.empty() && Gfx::TextWidth(next) > room)
+        {
+            out.push_back(line);
+            line = word;
+        }
+        else
+            line = next;
+    }
+    if (!line.empty())
+        out.push_back(line);
+    return out;
+}
 
 void DrawPictureText(Gfx& g, const std::string& picture, int dx, int dy, int sx, int sy, int sw, int sh)
 {
