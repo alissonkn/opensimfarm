@@ -119,6 +119,12 @@ public:
     // lists (tools, crops, sprays, menus) open one at a time over the dimmed farm, magnified to fill the screen; a
     // tap beside a window closes it. The interface is drawn at scale 1 there: one interface unit per window pixel.
     void SetPhone(bool on);
+    Rect BuildButtonBox(int k) const // the arrow panel's DONE, UNDO, left, up, down, right, in interface units
+    {
+        const Rect b = BuildButton(k);
+        const int f = FlightScale();
+        return { b.x * f, b.y * f, b.w * f, b.h * f };
+    }
     void SetAskText(std::function<bool(const std::string&, std::string&)> f) { _ctx.askText = std::move(f); }
     bool Phone() const { return _phone; }
     // window pixels per interface pixel at most for the windows and lists (the screen's short side / 200); also the
@@ -342,7 +348,9 @@ private:
     Rect PlantPanel() const;
     Rect PlantButton(int k) const;     // 0 PLANT, 1 CANCEL, 2..5 arrows left, up, down, right
     Rect BuildPanel() const;
-    Rect BuildButton(int k) const;     // 0 DONE, 2..5 arrows
+    int BuildPanelRowWidth() const;    // what the arrows, UNDO and DONE need side by side
+    bool BuildPanelTall() const;       // UNDO and DONE under the arrows, when one row is too narrow for their words
+    Rect BuildButton(int k) const;     // 0 DONE, 1 UNDO, 2..5 arrows
     bool PlantMarkCells(int& x, int& y, int& w, int& h) const;
     bool PlantMark(SDL_Rect& r, std::string& why); // the marked cells on the screen; false with the reason when not possible
     bool OnPlantMark(int px, int py) const;        // window pixels

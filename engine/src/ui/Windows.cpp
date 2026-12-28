@@ -2843,6 +2843,89 @@ int MapWindowUiSelfTest()
         send(ui, SDL_MOUSEBUTTONUP, 150 + 90, 130 + 20);
     }
 
+    {
+        GameState arrowState;
+        arrowState.ResizeMap(kOriginalMapSize);
+        for (int x = 0; x < arrowState.world.size; ++x)
+            for (int y = 0; y < arrowState.world.size; ++y)
+                arrowState.world.At(x, y).base = 15;
+        for (int c = 0; c < arrowState.Plots(); ++c)
+            for (int r = 0; r < arrowState.Plots(); ++r)
+                arrowState.SetPlotOwner(c, r, 1);
+        arrowState.items.assign(512 * 12, 0);
+        arrowState.structures.assign(127 * 70, 0);
+        arrowState.cash = 1000000;
+        Simulation arrowSim(arrowState);
+        arrowSim.SetSpeed(Speed::Normal);
+        MapView arrowView;
+        arrowView.SetWorld(&arrowState.world);
+        GameUi ui(gfx);
+        ui.SetScreenSize(640, 480);
+        ui.SetContext(&arrowState, &arrowSim, &arrowView);
+        std::printf("-- phone: the arrow panel's buttons\n");
+        send(ui, SDL_MOUSEBUTTONDOWN, 12, 110); // Paved Road, before the phone layout takes over
+        send(ui, SDL_MOUSEBUTTONUP, 12, 110);
+        ui.SetPhone(true);
+        ui.SetScreenSize(360, 640);
+        auto tap = [&](int x, int y) {
+            send(ui, SDL_MOUSEBUTTONDOWN, x, y);
+            send(ui, SDL_MOUSEBUTTONUP, x, y);
+        };
+        tap(100, 300);
+        bool apart = true, inside = true, fits = true, landscape = true, flush = true;
+        for (const char* language : { "en", "es_ES", "pt_BR" })
+        {
+            SetLanguage(language);
+            for (const auto& [w, h] : { std::pair<int, int>{ 320, 568 }, { 360, 640 }, { 390, 844 }, { 1080, 2200 }, { 1170, 2300 },
+                                        { 844, 390 }, { 1136, 640 }, { 1334, 750 }, { 1688, 780 }, { 2400, 1080 } })
+            {
+                ui.SetScreenSize(w, h);
+                const Rect farm = ui.MapRect();
+                std::vector<Rect> boxes;
+                for (int k = 0; k < 6; ++k)
+                    boxes.push_back(ui.BuildButtonBox(k));
+                const int f = boxes[2].h / 24;
+                for (size_t i = 0; i < boxes.size(); ++i)
+                {
+                    const Rect& a = boxes[i];
+                    inside = inside && a.w > 0 && a.x >= farm.x && a.x + a.w <= farm.x + farm.w && a.y >= farm.y &&
+                             a.y + a.h <= farm.y + farm.h;
+                    for (size_t j = i + 1; j < boxes.size(); ++j)
+                    {
+                        const Rect& b = boxes[j];
+                        apart = apart && (a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+                    }
+                }
+                fits = fits && (Gfx::SmallTextWidth(Tr("DONE")) + 4) * f <= boxes[0].w &&
+                       (Gfx::SmallTextWidth(Tr("UNDO")) + 4) * f <= boxes[1].w;
+                landscape = landscape && (w < h || boxes[0].y == boxes[2].y);
+                flush = flush && (boxes[0].y == boxes[2].y || boxes[5].x + boxes[5].w == boxes[0].x + boxes[0].w);
+            }
+        }
+        SetLanguage("en");
+        ui.SetScreenSize(360, 640);
+        check(apart && inside, "the arrows, UNDO and DONE lie apart and on the farm on every screen");
+        check(fits, "UNDO and DONE fit their buttons in English, Spanish and Portuguese");
+        check(landscape, "on a phone on its side they are all in one row");
+        check(flush, "in two rows both end at the same place");
+
+        std::printf("-- phone: UNDO without the money for it\n");
+        auto press = [&](int k) { // 0 DONE, 1 UNDO, 2 left, 3 up, 4 down, 5 right
+            const Rect b = ui.BuildButtonBox(k);
+            tap(b.x + b.w / 2, b.y + b.h / 2);
+        };
+        press(5);
+        arrowState.cash = 24;
+        press(1);
+        int sx = 0, sy = 0;
+        arrowView.CellAt(100, 300, sx, sy);
+        auto road = [&](int x) { return arrowState.world.At(x, sy).BaseTile() > 30; }; // (15-30: bare ground)
+        check(road(sx) && road(sx + 1) && arrowState.cash == 24, "nothing is taken back or paid");
+        arrowState.cash = 25;
+        press(1);
+        check(road(sx) && !road(sx + 1) && arrowState.cash == 0, "and the same tile goes once there is enough");
+    }
+
     gfx.SetScale(2);
     {
         GameState scaledState;

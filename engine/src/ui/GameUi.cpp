@@ -2326,11 +2326,15 @@ bool GameUi::LineTool() const
            _tool == Tool::Trees || _tool == Tool::Bulldoze;
 }
 
+static constexpr int kPanelArrowW = 22, kPanelGap = 3; // the arrow panel (BuildPanel)
+
 Rect GameUi::TouchPanel(int h) const
 {
     const Rect m = MapRect();
     const int fs = FlightScale();
-    const int w = std::min(210, m.w / fs - 12); // (a phone in portrait is only about 216 units wide)
+    // (a phone in portrait is only about 216 units wide; elsewhere a translation's longer words may widen the row)
+    const bool portrait = _phone && !_side;
+    const int w = std::min(_buildActive && !portrait ? std::max(210, BuildPanelRowWidth()) : 210, m.w / fs - 12);
     return { m.x / fs + 6, _panelTop ? m.y / fs + 6 : (m.y + m.h) / fs - h - 6, w, h };
 }
 
@@ -2345,20 +2349,37 @@ Rect GameUi::PlantButton(int k) const
     return { p.x + 4 + (w + 4) * k, p.y + 58, w, 26 };
 }
 
-Rect GameUi::BuildPanel() const { return TouchPanel(32); }
+int GameUi::BuildPanelRowWidth() const
+{
+    if (_tool == Tool::Bulldoze)
+        return 0; // DONE alone always fits
+    const int words = Gfx::SmallTextWidth(Tr("UNDO")) + Gfx::SmallTextWidth(Tr("DONE")) + 2 * 6; // some room around each
+    return 8 + 4 * (kPanelArrowW + kPanelGap) + kPanelGap + words;
+}
+
+bool GameUi::BuildPanelTall() const { return TouchPanel(32).w < BuildPanelRowWidth(); }
+
+Rect GameUi::BuildPanel() const { return TouchPanel(BuildPanelTall() ? 60 : 32); }
 
 Rect GameUi::BuildButton(int k) const
 {
     // four arrows, then UNDO and DONE (the bulldozer has nothing to take back: DONE takes both places)
     const Rect p = BuildPanel();
-    const int a = 22, gap = 3, rest = p.w - 8 - 4 * (a + gap);
-    const bool undo = _tool != Tool::Bulldoze;
+    const bool tall = BuildPanelTall();
+    const int arrows = tall ? p.w - 8 + kPanelGap : 4 * (kPanelArrowW + kPanelGap); // (alone in their row they fill it)
     if (k >= 2)
-        return { p.x + 4 + (a + gap) * (k - 2), p.y + 4, a, 24 };
-    const int x0 = p.x + 4 + 4 * (a + gap);
-    if (k == 1)
-        return undo ? Rect{ x0, p.y + 4, (rest - gap) / 2, 24 } : Rect{ 0, 0, 0, 0 };
-    return undo ? Rect{ x0 + (rest - gap) / 2 + gap, p.y + 4, rest - (rest - gap) / 2 - gap, 24 } : Rect{ x0, p.y + 4, rest, 24 };
+    {
+        const int left = arrows * (k - 2) / 4, right = arrows * (k - 1) / 4 - kPanelGap;
+        return { p.x + 4 + left, p.y + 4, right - left, 24 };
+    }
+    const int x = p.x + 4 + (tall ? 0 : arrows), y = p.y + (tall ? 32 : 4);
+    const int room = p.x + p.w - 4 - x;
+    if (_tool == Tool::Bulldoze)
+        return k == 0 ? Rect{ x, y, room, 24 } : Rect{ 0, 0, 0, 0 };
+    // the two words get the same room around them
+    const int undo = Gfx::SmallTextWidth(Tr("UNDO")), done = Gfx::SmallTextWidth(Tr("DONE"));
+    const int w = undo + (room - kPanelGap - undo - done) / 2;
+    return k == 1 ? Rect{ x, y, w, 24 } : Rect{ x + w + kPanelGap, y, room - kPanelGap - w, 24 };
 }
 
 void GameUi::BuildUndo()
@@ -2372,12 +2393,15 @@ void GameUi::BuildUndo()
         return;
     }
     const auto [x, y] = _buildTrail.back();
-    _buildTrail.pop_back();
+    const bool affordable = _ctx.state->cash >= GetToolInfo(Tool::Bulldoze).cost;
     const EditResult r = ApplyTool(*_ctx.state, *_ctx.sim, Tool::Bulldoze, x, y, 0);
     if (!r.message.empty())
         ShowMessage(r.message);
     if (!r.sound.empty() && onSound)
         onSound(r.sound);
+    if (!r.ok && !affordable)
+        return; // the cell stays to be undone later
+    _buildTrail.pop_back();
     if (!_buildTrail.empty())
     {
         _buildX = _buildTrail.back().first;
